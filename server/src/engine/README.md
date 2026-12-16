@@ -6,7 +6,8 @@ The pure rules engine. The public surface is in `index.ts`:
 - `applyAction(state, action)` is the only way a game changes. A refused action
   returns an error code and leaves the state alone.
 - `getPlayerView(state, playerId)` is the only thing that may be sent to a
-  phone. `GameState` holds every secret and never goes into `shared/`.
+  phone. `GameState` holds every secret and never goes into `shared/`. Once the
+  game has ended, pass the reveal step to show the results up to that step.
 - `getBoardRow(state, playerId)` orders one player's changes for the board.
 
 Rule numbers come from `GAME_CONFIG` in `shared/`.

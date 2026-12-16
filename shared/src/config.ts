@@ -20,6 +20,9 @@ export const LINK_LINE = 40;
 /** A breakup can give a Heartbreaker a victim when the meter is at or above this. */
 export const HEARTBREAK_LINE = 70;
 
+/** Steps 1-4 are the reveal's sections. The last is the personal screen. */
+export const FINAL_REVEAL_STEP = 5;
+
 export interface GameConfig {
   /** `name` is used for favorites, `line` is printed on the card. */
   readonly activities: Readonly<

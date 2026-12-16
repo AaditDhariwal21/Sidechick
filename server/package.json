@@ -6,15 +6,19 @@
   "scripts": {
     "dev": "tsx watch --conditions=@sidechick/source src/index.ts",
     "simulate": "tsx --conditions=@sidechick/source src/sim/cli.ts",
+    "demo": "tsx --conditions=@sidechick/source src/demo/demo.ts",
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "@sidechick/shared": "*",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "socket.io-client": "^4.8.4",
     "tsx": "^4.23.16",
     "vite": "^8.4.4"
   }

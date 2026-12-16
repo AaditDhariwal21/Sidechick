@@ -1,6 +1,6 @@
 // Leak tests. Each expected view is written out in full, so an extra field fails.
 
-import type { PlayerView } from "@sidechick/shared";
+import type { PlayerView, RevealStep } from "@sidechick/shared";
 import { describe, expect, test } from "vitest";
 import type { GameState } from "./state.js";
 import { accept, activity, atRound, breakUp, END_ACCEPT, END_DISCUSSION, END_SEND, fixedGame, leave, propose, reject, run, withPair, withVictims } from "./testing.js";
@@ -34,8 +34,8 @@ const discussion = () => run(acceptPhase(), END_ACCEPT);
 const ended = () =>
   run(atRound(run(discussion(), END_DISCUSSION), 10), END_SEND, END_ACCEPT);
 
-function view(state: GameState, id: string): PlayerView {
-  const result = getPlayerView(state, id);
+function view(state: GameState, id: string, step: RevealStep | 0 = 0): PlayerView {
+  const result = getPlayerView(state, id, step);
   if (!result) throw new Error(`No view for ${id}`);
   return result;
 }
@@ -154,7 +154,8 @@ describe("the complete view of a Committed player", () => {
 
   test("once ended: the same private data, plus the reveal", () => {
     const state = ended();
-    const result = view(state, "ann");
+    const result = view(state, "ann", 5);
+    const all = state.reveal!;
     expect(result).toStrictEqual({
       playerId: "ann",
       round: 10,
@@ -176,8 +177,84 @@ describe("the complete view of a Committed player", () => {
         { ...foodFromBo, outcome: "rejected" },
         { ...breakupFromSid, outcome: "applied" },
       ],
-      reveal: state.reveal,
+      reveal: {
+        step: 5,
+        leftPlayerIds: [],
+        roles: all.roles,
+        pairChecks: all.pairChecks,
+        sidechickResults: all.sidechickResults,
+        heartbreakerResults: all.heartbreakerResults,
+        personal: {
+          verdict: all.verdicts.find((v) => v.playerId === "ann"),
+          finalMap: all.finalMap,
+        },
+      },
     });
+  });
+});
+
+describe("a game that ends with something happening in round 10", () => {
+  const ROUND_10 = atRound(sendPhase(), 10);
+  // Moves round 4's cards into round 10.
+  const lastSends: GameState = {
+    ...ROUND_10,
+    cards: ROUND_10.cards.map((_, i) =>
+      i === 9 ? (sendPhase().cards[3] ?? []).map((c) => ({ ...c, round: 10 })) : [],
+    ),
+  };
+  const answering = run(lastSends, END_SEND, accept("bo", "ann"), accept("eve", "fay"));
+  const over = run(answering, END_ACCEPT);
+  const everyone = players.map((p) => p.id);
+
+  test("has results worth hiding", () => {
+    expect(view(over, "ann", 5).self.links).toEqual(["bo"]);
+    expect(view(over, "ann", 5).meters).not.toEqual(view(answering, "ann").meters);
+    expect(view(over, "hal", 5).self.victimProgress?.victims).toEqual(["eve", "cat"]);
+  });
+
+  test.each([0, 1, 2, 3, 4] as const)("hides those results at step %i", (step) => {
+    for (const id of everyone) {
+      const { reveal, ...rest } = view(over, id, step);
+      const { reveal: _none, ...before } = view(answering, id);
+      expect(rest).toStrictEqual({ ...before, phase: "ended", inbox: [] });
+      expect(reveal?.step ?? 0).toBe(step);
+    }
+  });
+
+  test("hides everything unless a step is asked for", () => {
+    expect(view(over, "ann").reveal).toBeNull();
+    expect(view(over, "ann")).toStrictEqual(view(over, "ann", 0));
+  });
+
+  test("adds one part of the reveal per step", () => {
+    const filled = ([1, 2, 3, 4, 5] as const).map((step) => {
+      const { pairChecks, sidechickResults, heartbreakerResults, personal } = view(over, "bo", step).reveal!;
+      return [pairChecks, sidechickResults, heartbreakerResults, personal].map((part) => part !== null);
+    });
+    expect(filled).toEqual([
+      [false, false, false, false],
+      [true, false, false, false],
+      [true, true, false, false],
+      [true, true, true, false],
+      [true, true, true, true],
+    ]);
+  });
+
+  test("gives each player only their own verdict", () => {
+    for (const id of everyone) {
+      expect(view(over, id, 5).reveal?.personal?.verdict?.playerId).toBe(id);
+      expect(JSON.stringify(view(over, id, 5))).not.toContain('"verdicts"');
+    }
+  });
+
+  test.each([0, 1, 4, 5] as const)("leaks nothing else at step %i", (step) => {
+    for (const id of everyone) {
+      const scrambled: GameState = {
+        ...hideAndSeek(over, id),
+        beforeResults: hideAndSeek(answering, id),
+      };
+      expect(view(scrambled, id, step)).toStrictEqual(view(over, id, step));
+    }
   });
 });
 

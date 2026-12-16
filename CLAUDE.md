@@ -18,6 +18,9 @@ wins on conflict.
   - `src/engine/`: pure rules engine (see its README)
   - `src/bots/`: bot players. They see only their own player view
   - `src/sim/`: plays bot games and checks invariants
+  - `src/rooms/`: rooms, hosts and phase timers. No network code
+  - `src/net/`: Socket.IO handlers and message validation
+  - `src/demo/`: the scripted demo game
 - `client/` `@sidechick/client`: React + Vite + TypeScript
 - `docs/`: design brief and decisions
 
@@ -27,9 +30,13 @@ wins on conflict.
 - `npm test`: all tests once
 - `npm run simulate`: bot games, 1000 per room size. Options: `--games`,
   `--size`, `--seed` (in PowerShell, put `'--'` before them)
+- `npm run demo`: one scripted phone and bots play a short game and print it
 - `npm run typecheck`: all packages
 - `npm run build`: all packages. Run the built server with
   `node server/dist/index.js`
+
+Set `ENABLE_BOTS=true` to let hosts add bots in the lobby. Development only, and
+off by default.
 
 ## Working rules
 

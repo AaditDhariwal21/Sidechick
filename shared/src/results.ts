@@ -80,3 +80,21 @@ export interface RevealData {
   /** One per player still in the game. */
   verdicts: Verdict[];
 }
+
+export type RevealStep = 1 | 2 | 3 | 4 | 5;
+
+/** The part of the reveal the host has reached. Later parts are null. */
+export interface RevealView {
+  step: RevealStep;
+  leftPlayerIds: PlayerId[];
+  /** Step 1. */
+  roles: RevealData["roles"];
+  /** Step 2. */
+  pairChecks: RevealData["pairChecks"] | null;
+  /** Step 3. */
+  sidechickResults: RevealData["sidechickResults"] | null;
+  /** Step 4. */
+  heartbreakerResults: RevealData["heartbreakerResults"] | null;
+  /** Step 5. `verdict` is your own only. */
+  personal: { verdict: Verdict | null; finalMap: RevealData["finalMap"] } | null;
+}

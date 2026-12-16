@@ -37,11 +37,16 @@ function checkPlayers(players: readonly NewPlayer[]): ErrorCode | null {
   if (new Set(players.map((player) => player.id)).size !== players.length) {
     return "duplicate_player_id";
   }
-  // "Sam" and " sam " would be impossible to tell apart in the room.
-  const names = players.map((player) => player.name.trim().toLowerCase());
+  const names = players.map((player) => nameKey(player.name));
   if (new Set(names).size !== names.length) return "duplicate_name";
   return null;
 }
+
+/**
+ * Two names with the same key are duplicates. "Sam" and " sam " would be
+ * impossible to tell apart in the room.
+ */
+export const nameKey = (name: string): string => name.trim().toLowerCase();
 
 /** Random roles, random true pairs and complementary favorites. */
 function assignRoles(players: readonly NewPlayer[], rng: Rng): PlayerState[] {

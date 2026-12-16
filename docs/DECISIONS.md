@@ -34,9 +34,38 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
   reveal, with no win or lose verdict.
 - When a player leaves, their unresolved cards are void. A card or special
   card that was sent to them stays spent for the sender.
-- The board shows a net +30 as it is, even though it gives away that the two
-  players just linked (an accepted "You and me?" plus an accepted activity
-  card).
-- When the host taps "End game", the reveal shows roles only (section 1: true
-  pairs, Sidechick, Heartbreakers), then everyone returns to the lobby. There
-  are no pair checks, results, or win or lose verdicts.
+- "You and me?" can be sent and accepted in round 10 as normal.
+- A +30 net change publicly implies a new link (an accepted "You and me?" plus
+  an accepted activity card). This is accepted, and the board shows it as it is.
+- End game (host only) skips the final reveal. Everyone sees all roles and true
+  pairs, with no wins or losses, then Play again and Leave.
+- Reveal data is sent one section at a time, only when the host reaches it.
+- Round 10 shows no accepted/rejected flip. Its results stay hidden until the
+  reveal shows them. Instead, a short themed line shows for 3 seconds before
+  the reveal. The wording lives in config; use "No more secrets." for now.
+- After the 5-second countdown, the role reveal lasts 10 seconds, then round 1
+  starts.
+- A player disconnected when round 10 ends is not removed. Their result stands
+  and they can reconnect during the reveal.
+- If the host drops during the reveal or results, a new host is chosen after
+  20 seconds.
+- The lobby works as in Among Us, both before the first game and after each one.
+- A player who disconnects in the lobby is removed at once, the same as leaving.
+  Their name and place become free, and they can join again with the code.
+- If the host drops or leaves in the lobby, a random connected player becomes
+  host at once. The original host is host again if they rejoin the lobby.
+- The room accepts new players during the 5-second countdown. If anyone joins,
+  leaves or disconnects, the countdown stops, everyone is back in the normal
+  lobby and the host must press Start again. Tapping Play again to enter the
+  lobby, or adding or removing a bot, also counts. Clients are told whether
+  someone joined or someone left.
+- The game is created when the countdown reaches 0, with the players connected
+  to the lobby at that moment. Only then is the room closed to new players. A
+  phone that drops from the role reveal on can return until the round ends.
+- When the host taps Play again, the lobby reopens with the same code. Players
+  who tapped Leave can join again with it. Before that, entering the code during
+  the results gives its own error: waiting for the host to reopen the room.
+- If the last person in a room taps Leave, at any stage, the room closes at once
+  and its code is no longer found. If the last connected person only lost
+  connection, the room and its code are kept for 5 minutes. In the lobby, anyone
+  can join with the code during that time. Bots do not keep a room open.

@@ -46,6 +46,11 @@ export interface GameState {
   cards: CardRecord[][];
   /** Computed once, when the game ends. */
   reveal: RevealData | null;
+  /**
+   * Set when the game ends: the state just before the last round was resolved.
+   * Views come from it until the reveal is complete.
+   */
+  beforeResults?: GameState;
 }
 
 export type Result =

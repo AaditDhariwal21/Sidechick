@@ -35,7 +35,12 @@ export function endAcceptPhase(state: GameState): Result {
   if (state.round < GAME_CONFIG.rounds) return ok({ ...resolved, phase: "discussion" });
 
   // The last round is blind: no discussion, straight to the reveal.
-  return ok({ ...resolved, phase: "ended", reveal: computeReveal(resolved) });
+  return ok({
+    ...resolved,
+    phase: "ended",
+    reveal: computeReveal(resolved),
+    beforeResults: state,
+  });
 }
 
 export function endDiscussionPhase(state: GameState): Result {

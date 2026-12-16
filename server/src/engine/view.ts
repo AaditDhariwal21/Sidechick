@@ -1,15 +1,31 @@
 // The only thing about a game that may be sent to a phone. Everything here is
 // built field by field: never spread state objects into a view.
 
-import { GAME_CONFIG, type InboxCard, type PlayerId, type PlayerView, type SelfView, type SentCard } from "@sidechick/shared";
+import { FINAL_REVEAL_STEP, GAME_CONFIG, type InboxCard, type PlayerId, type PlayerView, type RevealStep, type RevealView, type SelfView, type SentCard } from "@sidechick/shared";
 import { byName, getBoardRow } from "./board.js";
 import { currentCards, findPlayer, linksOf, meterEntries } from "./lookups.js";
 import { compositionFor, victimTargetFor } from "./rules.js";
 import type { CardRecord, GameState, PlayerState } from "./state.js";
 
-export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView | null {
+/**
+ * `revealStep` matters only once the game has ended. Before the last step the
+ * view keeps the last round's results hidden and holds only the parts of the
+ * reveal already reached. The default, 0, reveals nothing.
+ */
+export function getPlayerView(
+  state: GameState,
+  playerId: PlayerId,
+  revealStep: RevealStep | 0 = 0,
+): PlayerView | null {
   const viewer = findPlayer(state, playerId);
   if (!viewer) return null;
+
+  const reveal = revealView(state, playerId, revealStep);
+  if (state.phase === "ended" && revealStep < FINAL_REVEAL_STEP) {
+    if (!state.beforeResults) throw new Error("An ended game must keep the state before its results");
+    const before = getPlayerView(state.beforeResults, playerId);
+    return before && { ...before, phase: "ended", inbox: [], reveal };
+  }
 
   const resolved = state.phase === "discussion" || state.phase === "ended";
   const seat = new Map(state.players.map((player, index) => [player.id, index]));
@@ -34,7 +50,31 @@ export function getPlayerView(state: GameState, playerId: PlayerId): PlayerView 
     self: selfView(state, viewer),
     inbox: state.phase === "accept" ? inbox(state, playerId, bySeat) : [],
     history: history(state, playerId, resolved, bySeat),
-    reveal: structuredClone(state.reveal),
+    reveal,
+  };
+}
+
+function revealView(
+  state: GameState,
+  playerId: PlayerId,
+  step: RevealStep | 0,
+): RevealView | null {
+  if (!state.reveal || step === 0) return null;
+  const data = structuredClone(state.reveal);
+  return {
+    step,
+    leftPlayerIds: data.leftPlayerIds,
+    roles: data.roles,
+    pairChecks: step >= 2 ? data.pairChecks : null,
+    sidechickResults: step >= 3 ? data.sidechickResults : null,
+    heartbreakerResults: step >= 4 ? data.heartbreakerResults : null,
+    personal:
+      step >= FINAL_REVEAL_STEP
+        ? {
+            verdict: data.verdicts.find((v) => v.playerId === playerId) ?? null,
+            finalMap: data.finalMap,
+          }
+        : null,
   };
 }
 

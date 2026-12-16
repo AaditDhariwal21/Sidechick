@@ -1,7 +1,7 @@
 // What one phone is allowed to see. The server builds it; nothing else is sent.
 
 import type { Activity } from "./config.js";
-import type { MeterEntry, RevealData } from "./results.js";
+import type { MeterEntry, RevealView } from "./results.js";
 import type { BoardChange, Card, Composition, Phase, PlayerId, Role, SentCard } from "./types.js";
 
 export interface BoardRow {
@@ -57,6 +57,9 @@ export interface PlayerView {
   inbox: InboxCard[];
   /** Cards you sent, plus cards sent to you in rounds already resolved. */
   history: SentCard[];
-  /** Set once the game has ended. */
-  reveal: RevealData | null;
+  /**
+   * What the reveal has reached. Null before it starts. Until its last step, the
+   * rest of this view stays as it was before the last round was resolved.
+   */
+  reveal: RevealView | null;
 }
