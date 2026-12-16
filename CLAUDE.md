@@ -16,6 +16,8 @@ wins on conflict.
 - `shared/` `@sidechick/shared`: config and types used by both sides
 - `server/` `@sidechick/server`: Node + Express + TypeScript
   - `src/engine/`: pure rules engine (see its README)
+  - `src/bots/`: bot players. They see only their own player view
+  - `src/sim/`: plays bot games and checks invariants
 - `client/` `@sidechick/client`: React + Vite + TypeScript
 - `docs/`: design brief and decisions
 
@@ -23,6 +25,8 @@ wins on conflict.
 
 - `npm run dev`: server (port 3001) and client (port 5173), with auto-reload
 - `npm test`: all tests once
+- `npm run simulate`: bot games, 1000 per room size. Options: `--games`,
+  `--size`, `--seed` (in PowerShell, put `'--'` before them)
 - `npm run typecheck`: all packages
 - `npm run build`: all packages. Run the built server with
   `node server/dist/index.js`

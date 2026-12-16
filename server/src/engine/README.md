@@ -1,6 +1,15 @@
 # Rules engine
 
-This folder will hold the pure rules engine.
+The pure rules engine. The public surface is in `index.ts`:
+
+- `createGame(players, seed)` starts a game.
+- `applyAction(state, action)` is the only way a game changes. A refused action
+  returns an error code and leaves the state alone.
+- `getPlayerView(state, playerId)` is the only thing that may be sent to a
+  phone. `GameState` holds every secret and never goes into `shared/`.
+- `getBoardRow(state, playerId)` orders one player's changes for the board.
+
+Rule numbers come from `GAME_CONFIG` in `shared/`.
 
 Code in here has:
 

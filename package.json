@@ -14,6 +14,7 @@
   "scripts": {
     "dev": "concurrently --kill-others --names server,client \"npm run dev -w @sidechick/server\" \"npm run dev -w @sidechick/client\"",
     "test": "vitest run",
+    "simulate": "npm run simulate -w @sidechick/server --",
     "typecheck": "npm run typecheck --workspaces",
     "build": "npm run build -w @sidechick/shared -w @sidechick/server -w @sidechick/client"
   },

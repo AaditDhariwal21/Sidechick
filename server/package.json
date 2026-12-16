@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --conditions=@sidechick/source src/index.ts",
+    "simulate": "tsx --conditions=@sidechick/source src/sim/cli.ts",
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.build.json"
   },
