@@ -1,0 +1,55 @@
+# Sidechick
+
+An in-person party game for 6-15 players who use their phones as controllers.
+It is built one small task at a time.
+
+Read docs/GameDesignBrief.md and docs/DECISIONS.md before each task. DECISIONS
+wins on conflict.
+
+- Ignore the brief's opening section (before section 1). It was written for a
+  different assistant.
+- Everything marked LOCKED is final. Do not redesign it or add features.
+- Never edit docs/GameDesignBrief.md.
+
+## Folder layout
+
+- `shared/` `@sidechick/shared`: config and types used by both sides
+- `server/` `@sidechick/server`: Node + Express + TypeScript
+  - `src/engine/`: pure rules engine (see its README)
+- `client/` `@sidechick/client`: React + Vite + TypeScript
+- `docs/`: design brief and decisions
+
+## Scripts (run from the root)
+
+- `npm run dev`: server (port 3001) and client (port 5173), with auto-reload
+- `npm test`: all tests once
+- `npm run typecheck`: all packages
+- `npm run build`: all packages. Run the built server with
+  `node server/dist/index.js`
+
+## Working rules
+
+### Protect existing work
+
+- Before changing anything, read the relevant code and run the full test suite
+  if one exists. If anything already fails, stop and report it.
+- Only touch files the task needs. If you must change code from an earlier
+  task, keep it minimal and list it in your report with the reason.
+- Never delete, skip or weaken an existing test to make it pass. If a test
+  looks wrong, stop and ask.
+- Finish by running all tests, the type check and the build.
+
+### Git belongs to the user
+
+- The folder may not be a git repo yet. The user will create it. Do not run
+  `git init`, and do not treat a missing repo as a problem.
+- Work directly in the current folder. Once the repo exists, stay on main. Do
+  not create or switch branches or worktrees.
+- Never run a git or GitHub command that changes anything: no init, add,
+  commit, push, pull, merge, rebase, stash, reset, restore, checkout, switch
+  or tag, and no PRs. Read-only `git status`, `git diff` and `git log` are fine.
+- Leave all changes uncommitted for the user to review.
+
+### Ask, don't guess
+
+- If something is ambiguous or marked OPEN, ask.

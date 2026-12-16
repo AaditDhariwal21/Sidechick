@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "customConditions": ["@sidechick/source"]
+  },
+  "include": ["src", "vitest.config.ts"]
+}
