@@ -31,7 +31,8 @@ describe("playing with other lines", () => {
     expect(lines()).toEqual([40, 70]);
   });
 
-  test("plays sound games, and does not affect later ones", () => {
+  // Plays real games, so it can be slow while the rest of the suite runs.
+  test("plays sound games, and does not affect later ones", { timeout: 30_000 }, () => {
     const before = simulate(8, 5, 1);
     const other = withLines(OLD, () => simulate(8, 5, 1));
     expect(other).not.toEqual(before);

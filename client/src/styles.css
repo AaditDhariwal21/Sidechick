@@ -1,0 +1,786 @@
+@import "@fontsource/bagel-fat-one/latin.css";
+@import "@fontsource-variable/figtree/wght.css";
+@import "tailwindcss";
+
+/* Tailwind's own colors, sizes and shadows are switched off: only ours exist. */
+@theme {
+  --color-*: initial;
+  --color-night: #24102f; /* main background, and the ink on anything light */
+  --color-shade: #13061a; /* hard shadows on night */
+  --color-velvet: #3d1a47; /* raised surfaces */
+  --color-velvet-light: #643473; /* raised things you can press */
+  --color-lipstick: #ff2e63; /* links, the thread, the main action, the heartbreak line, Lose and Split up stamps */
+  --color-lipstick-dark: #a80f3c;
+  --color-marquee: #ffc93c; /* timers, highlights, the host */
+  --color-frost: #5cc8ff; /* meter fill, Win and Together stamps */
+  --color-mint: #3fe0a0; /* the link line */
+  --color-paper: #fbf1f4; /* photos, cards, text on dark */
+  --color-paper-dark: #dfc9d1;
+  --color-mist: #c9aed3; /* quiet text on night and velvet */
+  --color-cork: #b5794c; /* reveal board only */
+  --color-cork-dark: #7d4a29;
+
+  --font-*: initial;
+  --font-display:
+    "Bagel Fat One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-body: "Figtree Variable", system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.35;
+  --text-base: 1rem;
+  --text-base--line-height: 1.45;
+  --text-lead: 1.1875rem;
+  --text-lead--line-height: 1.35;
+  --text-title: 1.625rem;
+  --text-title--line-height: 1.1;
+  --text-display: 2.5rem;
+  --text-display--line-height: 1;
+
+  --spacing: 0.25rem;
+  --radius-*: initial;
+  --radius-print: 2px;
+  --shadow-*: initial;
+}
+
+@layer base {
+  html {
+    background: var(--color-night);
+    color: var(--color-paper);
+    font-family: var(--font-body);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    /* No pull-to-refresh, and no rubber band past the ends of the page. */
+    overscroll-behavior: none;
+  }
+  /* Touch screens: no pinch-zoom or double-tap zoom, which a quick tap on a
+     card could set off. Laptops and PCs keep their zoom. */
+  @media (pointer: coarse) {
+    *,
+    button {
+      touch-action: pan-x pan-y;
+    }
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marquee);
+    outline-offset: 3px;
+  }
+  /* Scrollbars blend into the dark: a thin thumb and no track. They brighten
+     while the pointer is over what scrolls, so they are easy to find and grab. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-velvet-light) transparent;
+  }
+  *:hover {
+    scrollbar-color: var(--color-mist) transparent;
+  }
+  /* Browsers without scrollbar-color. */
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border-radius: 4px;
+      background: var(--color-velvet-light);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--color-mist);
+    }
+  }
+}
+
+/* Paper lying on a surface. Follows the cut-out shape, unlike box-shadow. */
+@utility lay {
+  filter: drop-shadow(3px 4px 0 var(--lay-color, var(--color-shade)));
+}
+
+@layer components {
+  /* A button is a face standing on a thick edge. Pressing closes the gap. */
+  .btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding-bottom: 6px;
+  }
+  .btn-edge,
+  .btn-face {
+    mask: var(--btn-cut);
+    border-radius: var(--btn-radius);
+  }
+  .btn-edge {
+    position: absolute;
+    inset: 6px 0 0;
+    background: var(--btn-edge);
+  }
+  .btn-face {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--btn-face);
+    color: var(--btn-ink);
+    font-family: var(--font-display);
+    transition: translate 90ms ease-out;
+  }
+  .btn:active:not(:disabled) .btn-face,
+  .btn[data-pressed] .btn-face {
+    translate: 0 5px;
+    filter: brightness(0.94);
+  }
+  .btn:disabled .btn-edge {
+    visibility: hidden;
+  }
+  .btn:disabled .btn-face {
+    translate: 0 6px;
+    background: var(--color-velvet);
+    color: var(--color-mist);
+  }
+
+  /* Main action: an admission ticket, punched at both ends. */
+  .btn-ticket {
+    --btn-face: var(--color-lipstick);
+    --btn-edge: var(--color-lipstick-dark);
+    --btn-ink: var(--color-night);
+    --btn-radius: 4px;
+    --btn-cut:
+      radial-gradient(circle 9px at 0 50%, #0000 96%, #000) left / 51% 100%
+        no-repeat,
+      radial-gradient(circle 9px at 100% 50%, #0000 96%, #000) right / 51% 100%
+        no-repeat;
+  }
+  .btn-ticket .btn-face {
+    min-height: 60px;
+    font-size: 1.5rem;
+  }
+  .btn-ticket .btn-face::before,
+  .btn-ticket .btn-face::after {
+    content: "";
+    position: absolute;
+    inset-block: 7px;
+    border-left: 3px dotted currentColor;
+    opacity: 0.55;
+  }
+  .btn-ticket .btn-face::before {
+    left: 22px;
+  }
+  .btn-ticket .btn-face::after {
+    right: 22px;
+  }
+
+  /* Everything else: a club wristband, with its snap hole. */
+  .btn-band {
+    --btn-face: var(--color-velvet-light);
+    --btn-edge: var(--color-shade);
+    --btn-ink: var(--color-paper);
+    --btn-radius: 5px 26px 26px 5px;
+    --btn-cut: radial-gradient(
+      circle 5px at calc(100% - 22px) 50%,
+      #0000 94%,
+      #000
+    );
+  }
+  .btn-band .btn-face {
+    min-height: 50px;
+    font-size: 1.1875rem;
+    padding-inline: 40px;
+  }
+
+  /* Cards are tickets too: the picture tears off the stub along the dots. */
+  .ticket-card {
+    container-type: inline-size;
+    aspect-ratio: 5 / 7;
+  }
+  .ticket-card > * {
+    border-radius: 4cqi;
+    mask:
+      radial-gradient(circle 5cqi at 0 70%, #0000 96%, #000) left / 51% 100%
+        no-repeat,
+      radial-gradient(circle 5cqi at 100% 70%, #0000 96%, #000) right / 51% 100%
+        no-repeat;
+  }
+  .halftone {
+    background-image: radial-gradient(circle, var(--dots) 32%, #0000 36%);
+    background-size: 6cqi 6cqi;
+  }
+
+  /* A paper napkin, scalloped all the way round: the two special cards. */
+  .napkin {
+    --r: 5cqi;
+    mask:
+      radial-gradient(circle var(--r), #000 97%, #0000) 0 0 / calc(var(--r) * 2)
+        calc(var(--r) * 2) round,
+      linear-gradient(#000, #000) center / calc(100% - var(--r) * 2)
+        calc(100% - var(--r) * 2) no-repeat;
+  }
+
+  .stamp-ink {
+    box-shadow:
+      inset 0 0 0 3px var(--stamp),
+      inset 0 0 0 6px var(--color-night);
+  }
+}
+
+/* A card in a hand, placed by Hand. It springs a little when it moves. */
+.fan-card {
+  translate: var(--x) calc(var(--y) + var(--lift, 0px));
+  rotate: var(--turn);
+  transform-origin: 50% 100%;
+  transition:
+    translate 170ms cubic-bezier(0.2, 0.9, 0.3, 1.25),
+    rotate 170ms cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  touch-action: manipulation;
+}
+.fan-card.is-lifted > * {
+  filter: drop-shadow(5px 9px 0 var(--color-shade));
+}
+.fan-card[aria-disabled] {
+  cursor: default;
+}
+@media (hover: hover) {
+  .fan-card:not(.is-lifted, [aria-disabled]):hover {
+    --lift: -12px;
+  }
+  .player-tile:not(:disabled):hover figure {
+    translate: 0 -4px;
+  }
+}
+.player-tile figure {
+  transition: translate 120ms ease-out;
+}
+
+@keyframes tick {
+  from {
+    scale: 1.18;
+  }
+}
+@utility animate-tick {
+  animation: tick 260ms ease-out;
+}
+
+/* A role name stamped down hard. */
+@keyframes slam {
+  from {
+    opacity: 0;
+    scale: 1.7;
+  }
+  55% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  to {
+    scale: 1;
+  }
+}
+@utility animate-slam {
+  animation: slam 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@utility animate-blink {
+  animation: blink 900ms ease-in-out infinite;
+}
+
+/* The phone in "turn your phone": sideways, then upright, and a pause. */
+@keyframes turn {
+  0%,
+  20% {
+    rotate: 90deg;
+  }
+  55%,
+  100% {
+    rotate: 0deg;
+  }
+}
+@utility animate-turn {
+  animation: turn 2.4s ease-in-out infinite;
+}
+
+/* --- Screens -------------------------------------------------------------- */
+
+/* Room for the notch and the home bar, on top of the screen's own padding. */
+@utility safe-pad {
+  padding-top: max(var(--pad-y, 0px), env(safe-area-inset-top));
+  padding-bottom: max(var(--pad-y, 0px), env(safe-area-inset-bottom));
+  padding-left: max(var(--pad-x, 0px), env(safe-area-inset-left));
+  padding-right: max(var(--pad-x, 0px), env(safe-area-inset-right));
+}
+
+/* Joining and the avatar builder: the curtain above the form on a phone, and
+   beside it on a wide screen. The form scrolls if it has to; the page never. */
+.booth {
+  container: booth / size;
+  height: 100%;
+  overflow: hidden;
+}
+.booth-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+.booth-stage {
+  container: stage / size;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  height: var(--stage-height, 34cqh);
+  padding: 1rem 1rem 1.75rem;
+}
+.booth-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.booth-form {
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 1.25rem 1.25rem 1.75rem;
+}
+@container booth (min-aspect-ratio: 6/5) and (min-width: 700px) {
+  .booth-layout {
+    grid-template-columns: 1.25fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .booth-stage {
+    height: 100%;
+    padding: 2rem 2rem 3rem;
+  }
+  .booth-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+  }
+  .booth-form {
+    padding: 2rem 3rem;
+  }
+}
+/* Big screens, seen from further away: everything a size up. */
+@container booth (min-aspect-ratio: 6/5) and (min-width: 1500px) and (min-height: 900px) {
+  .booth-form {
+    zoom: 1.3;
+  }
+}
+/* Tall tablets: the form needs less room than a phone gives it. */
+@container booth (min-width: 700px) and (max-aspect-ratio: 6/5) {
+  .booth-stage {
+    height: var(--stage-height-tall, 42cqh);
+  }
+}
+
+@media (min-width: 1500px) and (min-height: 900px) {
+  .home-actions {
+    zoom: 1.3;
+  }
+}
+
+/* How to play: the picture on the curtain above its words, or beside them on
+   a wide screen. Page turns slide sideways. */
+.howto {
+  container: howto / size;
+  height: 100%;
+  overflow: hidden;
+}
+.howto-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+.howto-top {
+  padding: 0.75rem 1rem 0.5rem 1.25rem;
+}
+.howto-pages {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+}
+.howto-page {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.howto-art {
+  container: art / size;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0.5rem 1rem 1.75rem;
+}
+.howto-art-box {
+  width: min(92cqw, 88cqh, 30rem);
+  aspect-ratio: 1;
+}
+.howto-text {
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 1rem 1.25rem 0;
+}
+.howto-nav {
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 1rem 1.25rem 1.25rem;
+}
+@container howto (min-aspect-ratio: 6/5) and (min-width: 700px) {
+  .howto-page {
+    grid-template-columns: 1.25fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .howto-art {
+    padding: 1.5rem 2rem 3rem;
+  }
+  .howto-text {
+    align-self: center;
+    padding: 0 3rem;
+  }
+  .howto-text h2 {
+    font-size: var(--text-display);
+  }
+  .howto-nav {
+    justify-self: end;
+    margin-inline: 0;
+    width: calc(100% / 2.25);
+    max-width: none;
+    padding: 1rem 3rem 2rem;
+  }
+}
+
+@container howto (min-aspect-ratio: 6/5) and (min-width: 1500px) and (min-height: 900px) {
+  .howto-art-box {
+    width: min(92cqw, 88cqh, 44rem);
+  }
+  .howto-text,
+  .howto-nav {
+    zoom: 1.3;
+  }
+}
+
+/* Lobby. A phone: the code in the top bar, everyone below, Start at the
+   bottom. A wide screen: the code and Start beside everyone. */
+.lobby {
+  container: lobby / size;
+  height: 100%;
+  overflow: hidden;
+  --pad-x: 8px;
+  --pad-y: 10px;
+}
+.lobby-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+.lobby-side {
+  display: contents;
+}
+.lobby-top {
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.25rem 0.75rem;
+}
+.lobby-top .lobby-leave {
+  justify-self: start;
+  width: auto;
+}
+.lobby-leave .btn-face {
+  min-height: 40px;
+  padding-inline: 14px 34px;
+  font-size: 1rem;
+}
+.lobby-count {
+  justify-self: end;
+}
+.lobby-code-text {
+  font-size: 2.5rem;
+}
+.lobby-grid {
+  grid-row: 2;
+  min-height: 0;
+}
+.lobby-actions {
+  grid-row: 3;
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 0.75rem 0.5rem 0;
+}
+@container lobby (min-width: 600px) {
+  .lobby {
+    --pad-x: 24px;
+    --pad-y: 20px;
+  }
+  .lobby-code-text {
+    font-size: 3.5rem;
+  }
+}
+@container lobby (min-aspect-ratio: 6/5) and (min-width: 700px) {
+  .lobby-layout {
+    grid-template-columns: minmax(18rem, 1fr) 2.4fr;
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
+  .lobby-side {
+    /* The code is sized to this column, so it always fits. */
+    container: side / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-height: 0;
+  }
+  .lobby-top {
+    flex: 1;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "leave count"
+      "code code";
+    row-gap: 2rem;
+    padding: 0;
+  }
+  .lobby-top .lobby-leave {
+    grid-area: leave;
+  }
+  .lobby-count {
+    grid-area: count;
+  }
+  .lobby-code {
+    grid-area: code;
+    place-self: center;
+  }
+  .lobby-code-text {
+    font-size: min(7rem, 23cqi);
+  }
+  .lobby-grid {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .lobby-actions {
+    padding: 0;
+  }
+}
+
+/* Role reveal: the same light, layout and timing for every role. */
+.role-reveal {
+  container: role / size;
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  overflow: hidden;
+  --pad-x: 20px;
+  --pad-y: 20px;
+}
+.role-light {
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse 65% 55% at 50% 0%,
+      rgb(255 201 60 / 0.2),
+      transparent 72%
+    ),
+    radial-gradient(ellipse 90% 70% at 50% 45%, #3d1a47, #12051a 75%);
+}
+.role-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+  height: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  text-align: center;
+}
+.role-name-size {
+  /* The badge and the longest name, Heartbreaker, are about 8em wide. */
+  font-size: min(3rem, calc((100cqw - 40px) / 8));
+}
+.role-picture {
+  container: picture / size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.role-prints {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7cqw;
+}
+.role-print {
+  width: min(43cqw, calc((100cqh - 3.5rem) / 1.19));
+}
+.role-caption {
+  margin-top: 0.85rem;
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.role-objective {
+  font-size: var(--text-lead);
+}
+@container role (min-aspect-ratio: 6/5) and (min-width: 700px) {
+  .role-reveal {
+    --pad-x: 48px;
+    --pad-y: 32px;
+  }
+  .role-layout {
+    max-width: 92rem;
+    grid-template-columns: 1.15fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    column-gap: 4rem;
+    text-align: left;
+  }
+  .role-head {
+    grid-column: 2;
+    align-self: end;
+  }
+  .role-head > div {
+    justify-content: flex-start;
+  }
+  .role-words {
+    grid-column: 2;
+    align-self: start;
+  }
+  .role-picture {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+  .role-name-size {
+    /* 8em in the right-hand column. */
+    font-size: min(5.25rem, calc((min(100cqw - 96px, 92rem) - 64px) / 17.2));
+  }
+  .role-objective {
+    font-size: var(--text-title);
+    line-height: 1.2;
+  }
+}
+@container role (min-aspect-ratio: 6/5) and (min-width: 1500px) and (min-height: 900px) {
+  .role-layout {
+    font-size: var(--text-lead);
+  }
+  .role-objective {
+    font-size: 2.25rem;
+  }
+}
+@container role (min-width: 600px) and (max-aspect-ratio: 6/5) {
+  .role-name-size {
+    font-size: 4.5rem;
+  }
+  .role-objective {
+    font-size: var(--text-title);
+    line-height: 1.2;
+  }
+}
+
+/* Only a phone held sideways is asked to turn: a short, wide screen with a
+   finger for a pointer. Tablets, laptops and small windows never are. */
+.turn-phone {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .turn-phone {
+    display: grid;
+  }
+}
+
+/* The photo booth's curtain: hard folds and a scalloped hem. */
+.curtain {
+  --fold: 40px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-velvet) 0 24px,
+    #331440 24px 36px,
+    #4a2257 36px var(--fold)
+  );
+  mask:
+    linear-gradient(#000, #000) top / 100% calc(100% - 20px) no-repeat,
+    radial-gradient(circle 20px at 50% 0, #000 97%, #0000) bottom left /
+      var(--fold) 20px repeat-x;
+}
+
+/* Home: on a phone, the booth above the buttons. On a wide screen, side by side. */
+.home {
+  container: home / size;
+  height: 100%;
+  overflow: hidden;
+}
+.home-layout {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+}
+.home-stage {
+  container: stage / size;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 1.5rem 1.5rem 2rem;
+}
+.home-logo {
+  font-size: min(22cqw, 17cqh);
+}
+.home-photos {
+  width: min(100%, 92cqh);
+}
+.home-actions {
+  justify-self: center;
+  width: 100%;
+  max-width: 28rem;
+  padding: 1.25rem 1.5rem 1.75rem;
+}
+@container home (min-aspect-ratio: 6/5) and (min-width: 700px) {
+  .home-layout {
+    grid-template-columns: 1.4fr 1fr;
+    grid-template-rows: 1fr;
+  }
+  .home-actions {
+    align-self: center;
+    padding: 2rem 3rem;
+  }
+  .home-actions .btn-ticket .btn-face {
+    min-height: 72px;
+    font-size: 1.875rem;
+  }
+}
+@container home (min-width: 700px) {
+  .home-actions .btn-band .btn-face {
+    min-height: 58px;
+    font-size: 1.375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

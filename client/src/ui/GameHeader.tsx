@@ -1,0 +1,79 @@
+import type { Avatar, Role } from "@sidechick/shared";
+import type { Ref } from "react";
+import { RoleIcon } from "./icons";
+import { Photo } from "./Photo";
+import { Pin } from "./Thread";
+import { Timer } from "./Timer";
+
+interface GameHeaderProps {
+  round: number;
+  /** What to do now, such as "Send your cards". */
+  prompt: string;
+  /** Draws the eye: the prompt has just changed because of something you did. */
+  urgent?: boolean;
+  seconds: number;
+  of: number;
+  /** Your own role. Only its icon differs between players. */
+  role: Role;
+  onRole?(): void;
+  /** Your own small photo beside the prompt, with the pin your threads start from. */
+  you?: { avatar: Avatar };
+  /** The pin on your photo, for the threads to find. */
+  pinRef?: Ref<SVGSVGElement>;
+}
+
+/** The same for every player except for the role icon. */
+export function GameHeader({
+  round,
+  prompt,
+  urgent,
+  seconds,
+  of,
+  role,
+  onRole,
+  you,
+  pinRef,
+}: GameHeaderProps) {
+  return (
+    // Sized by the space the header has, not by the window: see useSize.
+    // Above the threads, so they start under your pin.
+    <div className="relative z-10 @container">
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2">
+        <p className="font-display text-title whitespace-nowrap @4xl:text-[2.25rem]">
+          Round {round}
+        </p>
+        <Timer seconds={seconds} of={of} className="w-24 @xl:w-28 @4xl:w-36" />
+        <button
+          type="button"
+          aria-label="Your role"
+          onClick={onRole}
+          className="grid size-13 place-items-center justify-self-end @4xl:size-16 rounded-full border-2 border-velvet-light bg-velvet hover:bg-velvet-light active:translate-y-0.5"
+        >
+          <RoleIcon role={role} className="w-8 @4xl:w-10" />
+        </button>
+        {/* A fixed height, so the screen below does not move when the prompt
+            changes, and a fixed width, so your photo does not either. */}
+        <div className="col-span-3 flex h-10 items-center justify-center gap-2.5 @4xl:h-12">
+          {you && (
+            <span aria-hidden className="relative w-[30px] shrink-0 @4xl:w-9">
+              <Photo name="" avatar={you.avatar} tilt={-4} />
+              <svg
+                ref={pinRef}
+                viewBox="-5 -5 10 10"
+                className="absolute bottom-0 left-1/2 size-2.5 -translate-x-1/2 translate-y-1/3 overflow-visible"
+              >
+                <Pin x={0} y={0} scale={0.62} />
+              </svg>
+            </span>
+          )}
+          <p
+            aria-live="polite"
+            className={`truncate font-bold ${you ? "w-44 @4xl:w-64" : "text-center"} ${urgent ? "text-lead text-marquee @4xl:text-title" : "text-caption text-mist @4xl:text-lead"}`}
+          >
+            {prompt}
+          </p>
+        </div>
+      </header>
+    </div>
+  );
+}

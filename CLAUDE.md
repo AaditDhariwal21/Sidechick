@@ -21,13 +21,21 @@ wins on conflict.
   - `src/rooms/`: rooms, hosts and phase timers. No network code
   - `src/net/`: Socket.IO handlers and message validation
   - `src/demo/`: the scripted demo game
-- `client/` `@sidechick/client`: React + Vite + TypeScript
+- `client/` `@sidechick/client`: React + Vite + TypeScript + Tailwind CSS
+  - `src/styles.css`: the theme. `src/ui/`: base components
+  - `src/dev/`: the style page, at `/style.html` on the dev server only
+  - `e2e/`: browser tests with Playwright
 - `docs/`: design brief and decisions
 
 ## Scripts (run from the root)
 
-- `npm run dev`: server (port 3001) and client (port 5173), with auto-reload
+- `npm run dev`: server (port 3001) and client (port 5173), with auto-reload.
+  The client also listens on the network and prints its Wi-Fi address for
+  phones. Add `?player=2` (any name) to the URL to be another player in a tab
+- `npm run dev:bots`: the same, with bots on
 - `npm test`: all tests once
+- `npm run test:e2e`: browser tests of the sample game screen and of real
+  games with several players. They start their own servers
 - `npm run simulate`: bot games, 1000 per room size. Options: `--games`,
   `--size`, `--seed` (in PowerShell, put `'--'` before them)
 - `npm run demo`: one scripted phone and bots play a short game and print it
@@ -37,6 +45,21 @@ wins on conflict.
 
 Set `ENABLE_BOTS=true` to let hosts add bots in the lobby. Development only, and
 off by default.
+
+## Responsive design
+
+Applies to the whole site and every stage. Details are in docs/DECISIONS.md.
+
+- Base layouts on the available width and height, never on detecting the
+  device. Do not stretch the phone layout: use the extra space.
+- Show "turn your phone" only on phones held sideways. Tablets work both ways.
+- Resizing or turning must not lose the selected card, the scroll position or
+  typed text.
+- Touch, mouse and keyboard all work, and nothing depends on hover. Focus is
+  clearly visible.
+- No text under 12 px.
+- Check with 15 players and 7 cards at 360x640, 390x844, 768x1024, 1024x768,
+  1366x650 and 1920x1080.
 
 ## Working rules
 

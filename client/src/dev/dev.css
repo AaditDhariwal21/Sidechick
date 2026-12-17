@@ -1,0 +1,51 @@
+/* Surfaces that only the sample screens use so far. The curtain and the home
+   layout moved to styles.css when the real home screen used them. */
+
+.cork {
+  background: var(--color-cork) url("../assets/cork.svg");
+}
+
+/* Reveal: two pairs stacked on a phone, side by side when there is room. */
+.reveal {
+  container: reveal / size;
+  height: 100%;
+  overflow: hidden;
+}
+.reveal-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  overflow: hidden;
+  padding: 1.25rem;
+}
+.reveal-title {
+  font-size: var(--text-title);
+}
+.reveal-pairs {
+  display: grid;
+  gap: 3.75rem;
+  width: min(100%, 52cqh);
+  margin-inline: auto;
+}
+@container reveal (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  .reveal-body {
+    padding: 2rem 3rem;
+  }
+  .reveal-title {
+    font-size: var(--text-display);
+  }
+  .reveal-pairs {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4rem;
+    width: min(100%, 160cqh);
+  }
+}
+@container reveal (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .reveal-pairs {
+    width: min(100%, 44cqh);
+  }
+  .reveal-title {
+    font-size: var(--text-display);
+  }
+}
