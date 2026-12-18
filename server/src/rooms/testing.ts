@@ -17,6 +17,8 @@ export class Harness {
   received = new Map<PlayerId, RoomView[]>();
   closed: { playerId: PlayerId; reason: SeatClosedReason }[] = [];
   registry: RoomRegistry;
+  /** Game log lines, kept instead of printed. */
+  logged: string[] = [];
 
   constructor(options: Partial<RoomDeps> = {}) {
     const rng = createRng(7);
@@ -28,6 +30,7 @@ export class Harness {
       newId: () => `id${next++}`,
       newToken: () => `secret-token-${next++}`,
       botsEnabled: false,
+      log: (line) => void this.logged.push(line),
       emit: {
         state: (playerId, view) => {
           // Every message in every room test is checked for leaks.

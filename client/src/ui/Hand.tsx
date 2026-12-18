@@ -1,6 +1,7 @@
 import type { Card } from "@sidechick/shared";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { CardFace } from "./Card";
+import { LockIcon } from "./icons";
 import { fanLayout } from "./fan";
 import { useSize } from "./useSize";
 
@@ -9,6 +10,8 @@ export interface HandCard {
   key: string;
   card: Card;
   locked?: boolean;
+  /** Unlocked just now: its padlock springs off once. */
+  unlocking?: boolean;
 }
 
 interface HandProps {
@@ -61,7 +64,7 @@ export function Hand({
       style={{ height: strip }}
       className={`relative ${className}`}
     >
-      {cards.map(({ key, card: face, locked = false }, i) => {
+      {cards.map(({ key, card: face, locked = false, unlocking }, i) => {
         const lifted = key === selected;
         const place = places[i]!;
         const style = {
@@ -81,9 +84,14 @@ export function Hand({
             aria-label={label(face, locked)}
             onClick={() => !locked && onSelect(lifted ? null : key)}
             style={style}
-            className={`fan-card absolute top-0 left-0 ${lifted ? "is-lifted" : ""}`}
+            className={`fan-card absolute top-0 left-0 ${lifted ? "is-lifted" : ""} ${unlocking ? "is-unlocking" : ""}`}
           >
             <CardFace card={face} locked={locked} />
+            {unlocking && (
+              <span aria-hidden className="unlock-pop">
+                <LockIcon className="w-full" />
+              </span>
+            )}
           </button>
         );
       })}

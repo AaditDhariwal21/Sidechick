@@ -89,8 +89,8 @@ function scrambleCards(
     }
     if (card.to !== viewerId) return [];
     if (!hidden) return [card];
-    // Incoming cards appear in the accept phase, and breakups never do.
-    if (state.phase === "send" || card.card.kind === "breakup") return [];
+    // Incoming cards, breakups included, appear from the accept phase.
+    if (state.phase === "send") return [];
     return [card];
   });
 

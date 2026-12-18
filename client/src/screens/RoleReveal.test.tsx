@@ -11,7 +11,7 @@ import { GameProvider } from "../state/context";
 import { createSession } from "../state/session";
 import { createGameStore } from "../state/store";
 import { fakeMemory, fakeWire, sampleGame, sampleView } from "../state/testing";
-import { GamePlaceholder } from "./GamePlaceholder";
+import { Game } from "./game/Game";
 import { RoleReveal } from "./RoleReveal";
 
 vi.stubGlobal(
@@ -86,7 +86,7 @@ test("every role gets the same layout and light", () => {
 
 test("the role icon opens the role panel; Escape and a tap outside close it", () => {
   const game = sampleGame("heartbreaker", 1);
-  withGame(<GamePlaceholder view={sampleView({ stage: "send", game })} />);
+  withGame(<Game view={sampleView({ stage: "send", game })} />);
   // Closed by default.
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(text()).not.toContain("Heartbreaker");
@@ -114,7 +114,7 @@ test("the role icon opens the role panel; Escape and a tap outside close it", ()
 
 test("only Heartbreakers see a victim tracker", () => {
   withGame(
-    <GamePlaceholder
+    <Game
       view={sampleView({ stage: "send", game: sampleGame("committed", 1) })}
     />,
   );

@@ -28,6 +28,16 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
   the personal-screen wording "above the heartbreak line". Both values live in
   shared config, not hard-coded.
 - Accept or reject is final on the first tap.
+- "I'm out." appears to its receiver from the start of the accept phase, along
+  with their other incoming cards, in every round including round 10. It has no
+  buttons and needs no answer. It never appears in the send phase. (The brief
+  says breakups don't appear in the accept phase; this replaces that.)
+  - It is still automatic. It takes effect when the round resolves, in the same
+    order as before. The meter does not change until then.
+  - Only the receiver sees it. It must not say whether the sender is a
+    Heartbreaker or whether it counts as a heartbreak.
+  - If both players sent "I'm out." to each other, each sees the other's card.
+  - Trying to answer it is still refused.
 - A board row lists only the current round's net changes. Pairs whose net
   change is 0 are not listed.
 - A Sidechick or Heartbreaker who left is marked "left the game" in the

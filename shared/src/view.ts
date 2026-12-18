@@ -53,7 +53,10 @@ export interface PlayerView {
    */
   board: BoardRow[] | null;
   self: SelfView;
-  /** Cards to answer. Accept phase only. */
+  /**
+   * Cards sent to you this round. Accept phase only. A breakup is listed too:
+   * it needs no answer and takes effect when the round is resolved.
+   */
   inbox: InboxCard[];
   /** Cards you sent, plus cards sent to you in rounds already resolved. */
   history: SentCard[];

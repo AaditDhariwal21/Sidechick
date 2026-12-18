@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --conditions=@sidechick/source src/index.ts",
+    "dev": "tsx watch --conditions=@sidechick/source src/index.ts --dev",
     "simulate": "tsx --conditions=@sidechick/source src/sim/cli.ts",
     "demo": "tsx --conditions=@sidechick/source src/demo/demo.ts",
     "typecheck": "tsc -p tsconfig.json",

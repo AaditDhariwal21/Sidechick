@@ -59,7 +59,9 @@ test("the server's stage decides the screen", () => {
       view: sampleView({ stage: "send", game: sampleGame("sidechick", 1) }),
     }),
   );
-  expect(screen.getByText("Round 1 of 10")).toBeTruthy();
+  // Round 1's send phase.
+  expect(screen.getByText("Round 1")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Your role" })).toBeTruthy();
 });
 
 test("reconnecting shows over the current screen without hiding it", () => {

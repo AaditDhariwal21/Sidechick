@@ -56,7 +56,10 @@ export function auditView(view: RoomView): string[] {
   const resolved = view.stage === "discussion" || step === 5;
   check((game.board !== null) === resolved, "the board is present or missing at the wrong time");
   check(view.stage === "accept" || game.inbox.length === 0, "incoming cards outside the accept phase");
-  check(!game.inbox.some((c) => c.card.kind === "breakup"), "a breakup among the cards to answer");
+  check(
+    !game.inbox.some((c) => c.card.kind === "breakup" && (c.response !== null || c.automatic)),
+    "an answer to a breakup",
+  );
   for (const card of game.history) {
     const mine = card.from === view.playerId;
     check(mine || card.to === view.playerId, "a card between two other players");

@@ -103,7 +103,7 @@ describe("the complete view of a Committed player", () => {
     });
   });
 
-  test("in the accept phase: incoming cards, no breakups, no results", () => {
+  test("in the accept phase: incoming cards, the breakup included, no results", () => {
     expect(view(acceptPhase(), "ann")).toStrictEqual({
       playerId: "ann",
       round: 4,
@@ -113,7 +113,10 @@ describe("the complete view of a Committed player", () => {
       meters: metersBefore,
       board: null,
       self: annSelf,
-      inbox: [{ from: "bo", card: foodFromBo.card, response: "rejected", automatic: false }],
+      inbox: [
+        { from: "bo", card: foodFromBo.card, response: "rejected", automatic: false },
+        { from: "sid", card: breakupFromSid.card, response: null, automatic: false },
+      ],
       history: [
         { ...proposalToBo, outcome: "pending" },
         { ...foodToCat, outcome: "pending" },
@@ -281,6 +284,7 @@ describe("other roles", () => {
     expect(view(acceptPhase(), "cat").inbox).toEqual([
       { from: "ann", card: foodToCat.card, response: null, automatic: false },
       { from: "dan", card: { kind: "proposal" }, response: "accepted", automatic: true },
+      { from: "hal", card: { kind: "breakup" }, response: null, automatic: false },
     ]);
     // Their own card still shows no result.
     expect(view(acceptPhase(), "cat").history.map((c) => c.outcome)).toEqual(["pending"]);

@@ -25,7 +25,9 @@ export type RoomErrorCode =
   | "not_enough_players"
   /** The reveal had already moved on, for example after a double tap. */
   | "stale_step"
-  | "bots_disabled";
+  | "bots_disabled"
+  /** This connection sent far more messages than playing ever needs. */
+  | "too_many_messages";
 
 export type AnyErrorCode = RoomErrorCode | ErrorCode;
 

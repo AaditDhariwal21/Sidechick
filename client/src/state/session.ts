@@ -2,7 +2,15 @@
 // the store and the phone's memory up to date. It never decides what the game
 // does: the server does.
 
-import { ROOM_CONFIG, type Profile, type Seat } from "@sidechick/shared";
+import {
+  ROOM_CONFIG,
+  type Card,
+  type PlayerId,
+  type Profile,
+  type RequestName,
+  type Requests,
+  type Seat,
+} from "@sidechick/shared";
 import { clockOffset } from "../net/clock";
 import type { Wire } from "../net/connection";
 import type { Memory, SavedSeat } from "../net/storage";
@@ -29,6 +37,17 @@ export interface Session {
   leave(): Promise<void>;
   startGame(): Promise<Result>;
   addBot(): Promise<Result>;
+  /** Sends a card. The server says whether it went. */
+  send(to: PlayerId, card: Card): Promise<Result>;
+  /** Answers the card from `from`. The first answer is final. */
+  answer(from: PlayerId, accept: boolean): Promise<Result>;
+  /** "End discussion", or taking it back. */
+  setReady(ready: boolean): Promise<Result>;
+  /** Host only: ends the game for everyone, with no winners. */
+  endGame(): Promise<Result>;
+  /** Host only: the reveal's Next. `step` is the step being left. */
+  revealNext(step: number): Promise<Result>;
+  playAgain(): Promise<Result>;
 }
 
 /** Upper case, without spaces. Null if it cannot be a room code. */
@@ -76,8 +95,9 @@ export function createSession(
         memory.deactivate();
         return home(SEAT_CLOSED.room_closed);
       case "out_of_game":
+        // Away too long, or the next game started without them.
         memory.deactivate();
-        return home(SEAT_CLOSED.out_of_game);
+        return home(errorMessage("out_of_game"));
       case "no_connection":
       case "timeout":
       case "already_in_room":
@@ -98,6 +118,15 @@ export function createSession(
     if (!reply.ok) return reply.error;
     seated(reply.data, profile);
     return null;
+  }
+
+  /** A request whose only news is whether it worked. */
+  async function act<K extends RequestName>(
+    name: K,
+    payload: Requests[K]["payload"],
+  ): Promise<Result> {
+    const reply = await wire.ask(name, payload);
+    return reply.ok ? null : reply.error;
   }
 
   return {
@@ -190,14 +219,13 @@ export function createSession(
       await wire.ask("room:leave", {});
     },
 
-    async startGame() {
-      const reply = await wire.ask("lobby:start", {});
-      return reply.ok ? null : reply.error;
-    },
-
-    async addBot() {
-      const reply = await wire.ask("lobby:addBots", { count: 1 });
-      return reply.ok ? null : reply.error;
-    },
+    startGame: () => act("lobby:start", {}),
+    addBot: () => act("lobby:addBots", { count: 1 }),
+    send: (to, card) => act("game:send", { to, card }),
+    answer: (from, accept) => act("game:answer", { from, accept }),
+    setReady: (ready) => act("game:ready", { ready }),
+    endGame: () => act("game:end", {}),
+    revealNext: (step) => act("reveal:next", { step }),
+    playAgain: () => act("room:playAgain", {}),
   };
 }

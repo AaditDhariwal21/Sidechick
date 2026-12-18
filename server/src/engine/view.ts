@@ -109,9 +109,14 @@ function selfView(state: GameState, viewer: PlayerState): SelfView {
 
 type CardOrder = (x: CardRecord, y: CardRecord) => number;
 
+/**
+ * Everything sent to this player this round. A breakup is listed too, so its
+ * receiver knows, but it needs no answer and changes nothing until the round
+ * is resolved.
+ */
 function inbox(state: GameState, playerId: PlayerId, order: CardOrder): InboxCard[] {
   return currentCards(state)
-    .filter((r) => r.to === playerId && r.outcome !== "void" && r.card.kind !== "breakup")
+    .filter((r) => r.to === playerId && r.outcome !== "void")
     .sort(order)
     .map((record) => ({
       from: record.from,

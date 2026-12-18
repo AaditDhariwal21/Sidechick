@@ -5,15 +5,16 @@ import {
   useState,
   type CSSProperties,
   type MouseEvent,
-  type PointerEvent,
   type RefObject,
 } from "react";
+import { AwayTag } from "./AwayTag";
 import { gridLayout } from "./layout";
 import { Meter } from "./Meter";
 import { Photo } from "./Photo";
 import { Pin } from "./Thread";
 import { routeThreads, threadPath, type Point } from "./threads";
 import { useSize } from "./useSize";
+import { useSteadyTap } from "./useSteadyTap";
 
 export interface GridPlayer {
   id: PlayerId;
@@ -27,6 +28,8 @@ export interface GridPlayer {
   used: boolean;
   /** The picked card cannot go to them, so greyed out too. */
   blocked?: boolean;
+  /** Lost their connection for now. They can still be sent a card. */
+  away?: boolean;
 }
 
 interface Threads {
@@ -46,10 +49,6 @@ interface PlayerGridProps {
 }
 
 const TILTS = [-1.2, 0.8, -0.4, 1.2, -0.8];
-/** A finger that moves further than this is scrolling, not tapping. */
-const SLOP = 10;
-/** A tap this soon after a scroll is most likely the finger stopping it. */
-const SETTLE_MS = 250;
 /** The list's own space above and below, pt-1 and pb-4: room for tilted prints. */
 const LIST_PADDING = 20;
 const LIST_TOP = 4;
@@ -70,10 +69,9 @@ export function PlayerGrid({
     height - LIST_PADDING,
     players.length,
   );
-  const press = useRef<{ x: number; y: number; top: number } | null>(null);
+  const tap = useSteadyTap(scroller);
   const channel = useRef<SVGSVGElement>(null);
   const source = useSource(threads?.from ?? null, channel, width, height);
-  const lastScroll = useRef(0);
 
   // Resizing or turning a tablet keeps you at the same place in the list.
   const share = useRef(0);
@@ -87,35 +85,13 @@ export function PlayerGrid({
   const onScroll = () => {
     const element = scroller.current;
     if (!element) return;
-    lastScroll.current = performance.now();
+    tap.onScroll();
     const room = element.scrollHeight - element.clientHeight;
     share.current = room > 0 ? element.scrollTop / room : 0;
   };
 
-  const onPointerDown = (event: PointerEvent) => {
-    press.current = {
-      x: event.clientX,
-      y: event.clientY,
-      top: scroller.current?.scrollTop ?? 0,
-    };
-  };
-
   const pick = (id: PlayerId) => (event: MouseEvent) => {
-    // Keyboard presses have no pointer and are always meant.
-    if (event.detail !== 0) {
-      const start = press.current;
-      const moved =
-        !start ||
-        Math.hypot(event.clientX - start.x, event.clientY - start.y) > SLOP;
-      const scrolled = start && scroller.current?.scrollTop !== start.top;
-      if (
-        moved ||
-        scrolled ||
-        performance.now() - lastScroll.current < SETTLE_MS
-      )
-        return;
-    }
-    onPick(id);
+    if (tap.steady(event)) onPick(id);
   };
 
   const targets = players.flatMap((player, i) => (player.linked ? [i] : []));
@@ -155,7 +131,7 @@ export function PlayerGrid({
         ref={scroller}
         data-scroller
         onScroll={onScroll}
-        onPointerDownCapture={onPointerDown}
+        onPointerDownCapture={tap.onPointerDownCapture}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 select-none"
       >
         <ul
@@ -174,7 +150,7 @@ export function PlayerGrid({
                 data-player={player.id}
                 disabled={player.used || player.blocked}
                 onClick={pick(player.id)}
-                className="player-tile block w-full text-left transition-opacity duration-150 disabled:opacity-40"
+                className="player-tile relative block w-full text-left transition-opacity duration-150 disabled:opacity-40"
               >
                 <Meter value={player.meter} name={player.name} />
                 <Photo
@@ -182,6 +158,7 @@ export function PlayerGrid({
                   tilt={TILTS[i % TILTS.length]}
                   className="mt-1.5"
                 />
+                {player.away && <AwayTag />}
               </button>
             </li>
           ))}

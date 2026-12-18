@@ -22,6 +22,9 @@ export const QUICK: RoomTimings = {
   grace: 50,
 };
 
+/** No limit a scripted game reaches. */
+const TEST_SPEED = { burst: 10_000, perSecond: 10_000 };
+
 export class TestServer {
   #phones: Phone[] = [];
   private constructor(
@@ -31,7 +34,9 @@ export class TestServer {
 
   static async open(options: SocketOptions = {}): Promise<TestServer> {
     const http = createServer(createApp());
-    const sockets = attachSockets(http, options);
+    // Scripted phones play a whole game in seconds, far faster than thumbs, so
+    // they get a limit to match unless a test asks for the real one.
+    const sockets = attachSockets(http, { rateLimit: TEST_SPEED, log: () => {}, ...options });
     http.listen(0, "127.0.0.1");
     await once(http, "listening");
     return new TestServer(`http://127.0.0.1:${(http.address() as AddressInfo).port}`, sockets);

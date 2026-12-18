@@ -23,6 +23,8 @@ export interface RoomDeps {
   };
   /** The room has been empty for too long and is closed. */
   onClosed: () => void;
+  /** Where each finished game's one-line summary goes: the server log. */
+  log(line: string): void;
 }
 
 interface Member {
@@ -223,6 +225,7 @@ export class Room {
         },
         abandoned: () => this.#reset(),
         resultsStarted: () => this.#watchForAbsentHost(),
+        log: (line) => this.deps.log(line),
       },
     );
     this.#match.begin();

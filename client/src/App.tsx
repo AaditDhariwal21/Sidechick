@@ -1,12 +1,12 @@
 import type { RoomView } from "@sidechick/shared";
 import { lazy, Suspense } from "react";
-import { GamePlaceholder } from "./screens/GamePlaceholder";
 import { Home } from "./screens/Home";
 import { HowToPlay } from "./screens/HowToPlay";
 import { JoinCode } from "./screens/JoinCode";
 import { Lobby } from "./screens/Lobby";
 import { Dropped, Elsewhere, Returning } from "./screens/Notices";
 import { ProfileBuilder } from "./screens/ProfileBuilder";
+import { Game } from "./screens/game/Game";
 import { RoleReveal } from "./screens/RoleReveal";
 import { useGame } from "./state/context";
 import type { Local } from "./state/store";
@@ -49,7 +49,7 @@ function InRoom({ view }: { view: RoomView }) {
     case "roleReveal":
       return <RoleReveal view={view} />;
     default:
-      return <GamePlaceholder view={view} />;
+      return <Game view={view} />;
   }
 }
 

@@ -19,7 +19,9 @@
     "simulate": "npm run simulate -w @sidechick/server --",
     "demo": "npm run demo -w @sidechick/server",
     "typecheck": "npm run typecheck --workspaces",
-    "build": "npm run build -w @sidechick/shared -w @sidechick/server -w @sidechick/client"
+    "build": "npm run build -w @sidechick/shared -w @sidechick/server -w @sidechick/client",
+    "start": "node server/dist/index.js",
+    "test:prod": "npm run build && node scripts/check-production.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

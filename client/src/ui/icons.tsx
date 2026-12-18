@@ -131,3 +131,34 @@ export function RoleIcon({ role, className }: IconProps & { role: Role }) {
     </svg>
   );
 }
+
+/** Accepted, or yes: a heavy tick. */
+export function TickIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path
+        d="M4.5 12.5 L9.5 17.5 L19.5 6.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Rejected, or no: a heavy cross. */
+export function CrossIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path
+        d="M6 6 L18 18 M18 6 L6 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

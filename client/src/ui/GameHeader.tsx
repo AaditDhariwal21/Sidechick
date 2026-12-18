@@ -1,5 +1,5 @@
 import type { Avatar, Role } from "@sidechick/shared";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { RoleIcon } from "./icons";
 import { Photo } from "./Photo";
 import { Pin } from "./Thread";
@@ -20,6 +20,8 @@ interface GameHeaderProps {
   you?: { avatar: Avatar };
   /** The pin on your photo, for the threads to find. */
   pinRef?: Ref<SVGSVGElement>;
+  /** The game menu's button, beside the role icon. The same for everyone. */
+  menu?: ReactNode;
 }
 
 /** The same for every player except for the role icon. */
@@ -33,6 +35,7 @@ export function GameHeader({
   onRole,
   you,
   pinRef,
+  menu,
 }: GameHeaderProps) {
   return (
     // Sized by the space the header has, not by the window: see useSize.
@@ -43,14 +46,17 @@ export function GameHeader({
           Round {round}
         </p>
         <Timer seconds={seconds} of={of} className="w-24 @xl:w-28 @4xl:w-36" />
-        <button
-          type="button"
-          aria-label="Your role"
-          onClick={onRole}
-          className="grid size-13 place-items-center justify-self-end @4xl:size-16 rounded-full border-2 border-velvet-light bg-velvet hover:bg-velvet-light active:translate-y-0.5"
-        >
-          <RoleIcon role={role} className="w-8 @4xl:w-10" />
-        </button>
+        <div className="flex items-center justify-self-end gap-1.5 @4xl:gap-3">
+          {menu}
+          <button
+            type="button"
+            aria-label="Your role"
+            onClick={onRole}
+            className="grid size-13 place-items-center @4xl:size-16 rounded-full border-2 border-velvet-light bg-velvet hover:bg-velvet-light active:translate-y-0.5"
+          >
+            <RoleIcon role={role} className="w-8 @4xl:w-10" />
+          </button>
+        </div>
         {/* A fixed height, so the screen below does not move when the prompt
             changes, and a fixed width, so your photo does not either. */}
         <div className="col-span-3 flex h-10 items-center justify-center gap-2.5 @4xl:h-12">

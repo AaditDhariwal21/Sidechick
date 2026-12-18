@@ -67,6 +67,7 @@ const MESSAGES: Record<ErrorCode, string> = {
 
   // Should never reach a player
   invalid_message: `Something went wrong sending that. ${TRY_AGAIN}`,
+  too_many_messages: "That was a lot of taps at once. Wait a moment and try again.",
   server_error: `Something went wrong on our side. ${TRY_AGAIN}`,
   invalid_player_id: `Something went wrong. ${TRY_AGAIN}`,
   duplicate_player_id: `Something went wrong. ${TRY_AGAIN}`,

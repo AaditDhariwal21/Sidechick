@@ -23,9 +23,13 @@ wins on conflict.
   - `src/demo/`: the scripted demo game
 - `client/` `@sidechick/client`: React + Vite + TypeScript + Tailwind CSS
   - `src/styles.css`: the theme. `src/ui/`: base components
+  - `src/screens/`: the screens. `src/screens/game/`: round 1 to the end
+  - `src/game/`: what the round screens show, worked out from the server's view
   - `src/dev/`: the style page, at `/style.html` on the dev server only
   - `e2e/`: browser tests with Playwright
-- `docs/`: design brief and decisions
+- `docs/`: design brief and decisions, DEPLOY.md (putting it online) and
+  PLAYTEST.md
+- `Dockerfile`: the production image
 
 ## Scripts (run from the root)
 
@@ -35,16 +39,25 @@ wins on conflict.
 - `npm run dev:bots`: the same, with bots on
 - `npm test`: all tests once
 - `npm run test:e2e`: browser tests of the sample game screen and of real
-  games with several players. They start their own servers
+  games with several players, including whole games with short phases. They
+  start their own servers
 - `npm run simulate`: bot games, 1000 per room size. Options: `--games`,
   `--size`, `--seed` (in PowerShell, put `'--'` before them)
 - `npm run demo`: one scripted phone and bots play a short game and print it
 - `npm run typecheck`: all packages
-- `npm run build`: all packages. Run the built server with
-  `node server/dist/index.js`
+- `npm run build`: all packages
+- `npm start`: the built server, in production: it serves the built client
+  and the socket on `PORT` (3001 if unset)
+- `npm run test:prod`: builds, then checks the built server from the outside
+
+The server is in production unless started with `--dev`, which `npm run dev`
+and the browser tests pass. Only then do these two variables work:
 
 Set `ENABLE_BOTS=true` to let hosts add bots in the lobby. Development only, and
 off by default.
+
+Set `SIDECHICK_TIMINGS` to JSON such as `{"send":8000,"accept":8000}` (in
+milliseconds) to shorten phases for testing. Unset, the real timings apply.
 
 ## Responsive design
 

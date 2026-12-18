@@ -776,6 +776,296 @@
   }
 }
 
+/* --- Round screens -------------------------------------------------------- */
+
+/* Round 4: the special cards' padlocks spring off, once. */
+@keyframes unlock-pop {
+  0%,
+  25% {
+    opacity: 1;
+    translate: -50% 0;
+    rotate: 0deg;
+  }
+  to {
+    opacity: 0;
+    translate: -50% -70px;
+    rotate: 25deg;
+  }
+}
+@keyframes unlock-hop {
+  0%,
+  20% {
+    translate: 0 0;
+  }
+  45% {
+    translate: 0 -14px;
+  }
+  70% {
+    translate: 0 2px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.fan-card.is-unlocking > :first-child {
+  animation: unlock-hop 700ms 400ms ease-out both;
+}
+.unlock-pop {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  width: 34%;
+  color: var(--color-marquee);
+  filter: drop-shadow(2px 3px 0 var(--color-shade));
+  pointer-events: none;
+  animation: unlock-pop 1100ms 300ms ease-out both;
+}
+
+/* A note that comes and goes under the header. */
+@keyframes note-in {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+.note-slip {
+  animation: note-in 200ms ease-out;
+  border-left: 4px solid var(--color-marquee);
+}
+
+/* Accept phase: one card per sender, in a column on a phone and a grid on
+   anything wider. Each has the same height, answered or not. */
+.accept-body {
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+}
+.accept-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+}
+.incoming {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  background: var(--color-velvet);
+  border-radius: 6px;
+  transition: opacity 200ms ease-out;
+}
+.incoming.is-answered {
+  opacity: 0.55;
+}
+.incoming-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.incoming-card {
+  width: 4rem;
+  flex-shrink: 0;
+  rotate: -3deg;
+}
+.incoming-foot {
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+}
+.incoming-foot > * {
+  width: 100%;
+}
+.answer-btn {
+  --btn-radius: 8px;
+  --btn-cut: none;
+  --btn-ink: var(--color-night);
+}
+.answer-btn .btn-face {
+  min-height: 52px;
+  font-size: 1.1875rem;
+}
+.answer-accept {
+  --btn-face: var(--color-frost);
+  --btn-edge: #2a7fb0;
+}
+.answer-reject {
+  --btn-face: var(--color-lipstick);
+  --btn-edge: var(--color-lipstick-dark);
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .accept-body {
+    zoom: 1.2;
+  }
+}
+
+/* The results flip: each card you sent turns over to show how it did. */
+.flip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 14px;
+  padding-inline: 8px;
+}
+.flip-grid > li {
+  width: min(28vw, 9.5rem);
+}
+.flip {
+  container-type: inline-size;
+  perspective: 900px;
+}
+.flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  animation: flip 520ms var(--delay, 400ms) cubic-bezier(0.3, 0.7, 0.3, 1.15)
+    both;
+}
+.flip-side {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+.flip-back {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  rotate: y 180deg;
+}
+@keyframes flip {
+  to {
+    transform: rotateY(180deg);
+  }
+}
+
+/* The board: one row per player. A column on a phone, two or three across on
+   wider screens. Your own row has a lighter band. */
+.board-grid {
+  display: grid;
+  gap: 8px 12px;
+  max-width: 1700px;
+  margin-inline: auto;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+}
+.board-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 12px 8px 10px;
+  text-align: left;
+  background: color-mix(in srgb, var(--color-velvet) 70%, transparent);
+  border-radius: 6px;
+}
+.board-row.is-mine {
+  background: color-mix(in srgb, var(--color-velvet-light) 70%, transparent);
+}
+@media (hover: hover) {
+  .board-row:hover {
+    background: var(--color-velvet-light);
+  }
+}
+.board-changes {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+.board-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.6rem minmax(5rem, 7.5rem);
+  align-items: center;
+  gap: 8px;
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .board-grid {
+    zoom: 1.15;
+  }
+}
+
+/* Your result: Win or Lose stamped over your print, then why. Side by side
+   on a wide screen. */
+.results {
+  height: 100%;
+  overflow-y: auto;
+  --pad-x: 20px;
+  --pad-y: 24px;
+}
+.results-layout {
+  display: grid;
+  min-height: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  align-content: center;
+  justify-items: center;
+  gap: 28px;
+}
+.results-hero {
+  position: relative;
+  width: min(60vw, 15rem);
+  padding-top: 2.75rem;
+}
+.results-photo {
+  width: 100%;
+}
+.results-stamp {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 10;
+}
+.results-stamp .stamp-ink {
+  font-size: clamp(2.75rem, 13vw, 4rem);
+  padding: 0.3em 0.55em;
+}
+.results-body {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 16px;
+}
+/* Play again and Leave stay in reach when a long reason makes it scroll. */
+.results-actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: -12px;
+  padding-top: 12px;
+  background: linear-gradient(to top, var(--color-night) 80%, transparent);
+}
+/* Short phones: a smaller print, so most of it fits without scrolling. */
+@media (max-height: 720px) {
+  .results {
+    --pad-y: 16px;
+  }
+  .results-layout {
+    gap: 18px;
+  }
+  .results-hero {
+    width: min(48vw, 10.5rem);
+    padding-top: 2.25rem;
+  }
+  .results-stamp .stamp-ink {
+    font-size: 2.5rem;
+  }
+}
+@media (min-width: 820px) and (min-aspect-ratio: 1/1) {
+  .results-layout {
+    max-width: 62rem;
+    grid-template-columns: auto minmax(0, 30rem);
+    justify-content: center;
+    gap: 4rem;
+  }
+  .results-hero {
+    width: min(30vw, 21rem);
+  }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .results-layout {
+    zoom: 1.25;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

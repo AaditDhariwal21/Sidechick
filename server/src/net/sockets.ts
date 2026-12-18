@@ -9,16 +9,28 @@ import { systemClock, type Clock } from "../rooms/clock.js";
 import { RoomRegistry } from "../rooms/registry.js";
 import type { Outcome, Room } from "../rooms/room.js";
 import { MESSAGES } from "./messages.js";
+import { MESSAGE_LIMIT, messageBucket, type RateLimit } from "./rateLimit.js";
 
 export interface SocketOptions {
   timings?: RoomTimings;
   clock?: Clock;
   /** Lets hosts add bots. For development only, so off unless asked for. */
   botsEnabled?: boolean;
+  /** How many messages a connection may send. */
+  rateLimit?: RateLimit;
+  /** Where game logs go. The server's output unless given. */
+  log?: (line: string) => void;
 }
+
+/** A connection refused this many times in a row is closed. */
+const MOST_REFUSED = 100;
 
 interface SocketData {
   seat?: { room: Room; playerId: PlayerId } | undefined;
+  /** True if the next message is within the rate limit. */
+  allow: () => boolean;
+  /** Messages refused in a row for coming too fast. */
+  refused: number;
 }
 
 type Phone = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
@@ -49,6 +61,7 @@ export function attachSockets(http: HttpServer, options: SocketOptions = {}): So
     timings: options.timings ?? ROOM_TIMINGS,
     random: () => randomInt(2 ** 32) / 2 ** 32,
     botsEnabled: options.botsEnabled ?? false,
+    log: options.log ?? ((line) => console.log(line)),
     newId: randomUUID,
     newToken: () => randomBytes(24).toString("base64url"),
     emit: {
@@ -156,6 +169,12 @@ export function attachSockets(http: HttpServer, options: SocketOptions = {}): So
       const last = args.at(-1);
       const answer: Answer<K> = typeof last === "function" ? (reply) => void last(reply) : () => {};
       try {
+        if (!phone.data.allow()) {
+          phone.data.refused += 1;
+          if (phone.data.refused >= MOST_REFUSED) phone.disconnect(true);
+          return answer(refuse("too_many_messages"));
+        }
+        phone.data.refused = 0;
         const message = MESSAGES[name].safeParse(args[0]);
         if (!message.success) return answer(refuse("invalid_message"));
         handlers[name](phone, message.data, answer);
@@ -169,6 +188,8 @@ export function attachSockets(http: HttpServer, options: SocketOptions = {}): So
   }
 
   io.on("connection", (phone) => {
+    phone.data.allow = messageBucket(options.rateLimit ?? MESSAGE_LIMIT);
+    phone.data.refused = 0;
     for (const name of Object.keys(MESSAGES) as RequestName[]) listen(phone, name);
     phone.on("disconnect", () => {
       const { seat } = phone.data;

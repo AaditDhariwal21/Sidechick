@@ -5,6 +5,7 @@ import { FINAL_REVEAL_STEP, ROOM_CONFIG, type AnyErrorCode, type Avatar, type Ca
 import { botTurn } from "../bots/index.js";
 import { applyAction, computeReveal, getPlayerView, type Action, type GameState } from "../engine/index.js";
 import type { Clock } from "./clock.js";
+import { gameLog } from "./gameLog.js";
 
 /** Everyone who started this game. They stay listed after leaving. */
 export interface Seated {
@@ -28,6 +29,8 @@ export interface MatchDeps {
   abandoned(): void;
   /** The reveal has started, or the host ended the game. */
   resultsStarted(): void;
+  /** Takes the finished game's one-line summary. */
+  log(line: string): void;
 }
 
 export class Match {
@@ -39,6 +42,8 @@ export class Match {
   #revealStep: RevealStep | 0 = 0;
   /** Each bot's own random state. */
   #botSeeds = new Map<PlayerId, number>();
+  /** How long each finished discussion lasted after its flip, for the game log. */
+  #discussionMs: number[] = [];
 
   constructor(
     readonly seated: readonly Seated[],
@@ -97,6 +102,11 @@ export class Match {
   }
 
   #endDiscussion(): void {
+    // As long as it showed on screen: the grace after it does not count.
+    if (this.#timing?.flipEndsAt != null) {
+      const { flipEndsAt, endsAt } = this.#timing;
+      this.#discussionMs.push(Math.min(this.deps.clock.now(), endsAt) - flipEndsAt);
+    }
     // The round is over, and with it the chance to come back.
     const gone = this.#activePeople().filter((id) => !this.deps.isConnected(id));
     for (const id of gone) this.#advance({ type: "leave", playerId: id });
@@ -122,8 +132,19 @@ export class Match {
     this.stop();
     this.#stage = stage;
     this.#timing = null;
+    this.#log(stage === "reveal" ? "normal" : "endedByHost");
     this.deps.resultsStarted();
     this.deps.changed("everyone");
+  }
+
+  /** Writes the game log. Whatever goes wrong here, the game goes on. */
+  #log(ending: "normal" | "endedByHost"): void {
+    try {
+      const bots = this.seated.filter((s) => s.isBot).length;
+      this.deps.log(JSON.stringify(gameLog(this.state, ending, bots, this.#discussionMs)));
+    } catch (error) {
+      console.error("Writing the game log failed:", error);
+    }
   }
 
   /** The host's Next. `from` is the step they were looking at. */

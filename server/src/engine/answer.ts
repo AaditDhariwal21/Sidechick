@@ -22,7 +22,7 @@ export function answerCard(state: GameState, { playerId, from, accept }: AnswerA
 
   const cards = currentCards(state);
   const target = cards.find((record) => record.from === from && record.to === playerId);
-  // A breakup gets the same reply as no card at all, so it cannot be probed for.
+  // A breakup takes effect on its own: there is nothing to answer.
   if (!target || target.card.kind === "breakup" || target.outcome === "void") {
     return fail("no_such_card");
   }

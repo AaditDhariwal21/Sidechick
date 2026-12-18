@@ -66,6 +66,8 @@ export function createSendPlan(view: PlayerView) {
   };
 }
 
-/** Cards that still need an answer. */
+/** Cards that still need an answer. A breakup never does. */
 export const openCards = (view: PlayerView) =>
-  view.inbox.filter((card) => !card.automatic && card.response === null);
+  view.inbox.filter(
+    (card) => !card.automatic && card.response === null && card.card.kind !== "breakup",
+  );

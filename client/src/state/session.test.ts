@@ -140,7 +140,8 @@ test("an inactive seat is not rejoined", async () => {
 test.each([
   ["seat_expired", { screen: "dropped", code: "ABCD" }, null, true],
   ["room_not_found", { screen: "home" }, SEAT_CLOSED.room_closed, false],
-  ["out_of_game", { screen: "home" }, SEAT_CLOSED.out_of_game, false],
+  // Away past the end of a round: out of this game, welcome in the next.
+  ["out_of_game", { screen: "home" }, errorMessage("out_of_game"), false],
   ["invalid_token", { screen: "home" }, null, false],
 ] as const)(
   "rejoining fails with %s",
