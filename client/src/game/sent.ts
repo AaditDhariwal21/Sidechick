@@ -1,6 +1,6 @@
-// The cards you sent this round and how each did, for the results screen after
-// the accept phase and the "Your cards" list on the board. Only cards you sent:
-// nothing here says who sent cards to you.
+// The cards you sent this round and how each did: for "Cards you sent" in the
+// accept phase (no answers yet), the results screen after it, and the board.
+// Only cards you sent: nothing here says who sent cards to you.
 
 import { GAME_CONFIG, type Card, type RoomView, type SentCard } from "@sidechick/shared";
 import { people, type Person } from "./players";
@@ -19,6 +19,8 @@ export interface SentLine {
   label: string;
   /** The player had left, so the card never reached them. */
   gone: boolean;
+  /** No answer yet: the accept phase is still on. Shown as "Waiting", not a stamp. */
+  waiting: boolean;
 }
 
 /** The words printed on a card, such as "Movie night?" or "I'm out.". */
@@ -39,7 +41,12 @@ const RESULTS: Record<
   pending: { result: "Waiting", ink: "mist", said: "waiting" },
 };
 
-/** Your cards from this round, in the order you sent them. */
+/** The card you sent each player this round, if any. */
+export function sentTo(view: RoomView): Map<string, Card> {
+  return new Map(sentThisRound(view).map((card) => [card.to, card.card]));
+}
+
+/** The cards you sent this round, in the order you sent them. */
 export function sentThisRound(view: RoomView): SentCard[] {
   const game = view.game;
   if (!game) return [];
@@ -65,6 +72,7 @@ export function sentLines(view: RoomView): SentLine[] {
         ink,
         label: `${words} to ${to.name}: ${said}`,
         gone: card.outcome === "void",
+        waiting: card.outcome === "pending",
       },
     ];
   });

@@ -60,7 +60,7 @@ export interface RoomTimings {
 
 export const ROOM_TIMINGS: RoomTimings = {
   countdown: 5 * SECOND,
-  roleReveal: 15 * SECOND,
+  roleReveal: 12 * SECOND,
   intro: 2.5 * SECOND,
   send: GAME_CONFIG.phaseSeconds.send * SECOND,
   accept: GAME_CONFIG.phaseSeconds.accept * SECOND,

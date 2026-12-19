@@ -113,7 +113,8 @@ function Thread({ a, b, slack, id, draw = 650 }: { a: Point; b: Point; slack: nu
   );
 }
 
-function HeartIcon({ broken = false, style, className = "" }: { broken?: boolean; style?: CSSProperties; className?: string }) {
+/** A heart, whole or broken. How to play shows it too. */
+export function HeartIcon({ broken = false, style, className = "" }: { broken?: boolean; style?: CSSProperties; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={className} style={style}>
       <path

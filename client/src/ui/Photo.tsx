@@ -14,6 +14,8 @@ interface PhotoProps {
   host?: boolean;
   /** Your meter with them, inside their print so it is clearly theirs. */
   meter?: ReactNode;
+  /** A small mark in the bottom corner of the picture, clear of face and name. */
+  mark?: ReactNode;
   className?: string;
 }
 
@@ -28,6 +30,7 @@ export function Photo({
   tilt = 0,
   host,
   meter,
+  mark,
   className = "",
 }: PhotoProps) {
   // Long names get smaller type, so all 12 characters fit on the border, but
@@ -58,6 +61,7 @@ export function Photo({
           </div>
         )}
       </div>
+      {mark}
       {host && (
         <span className="absolute -top-[5cqi] -right-[5cqi] rotate-6 bg-marquee px-[5cqi] py-[1cqi] font-display text-[14cqi] leading-tight text-night">
           Host

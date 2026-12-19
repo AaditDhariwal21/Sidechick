@@ -12,6 +12,7 @@ import type { GridPlayer } from "../ui/PlayerGrid";
 import type { HandCard } from "../ui/Hand";
 import { canReceive } from "../ui/targets";
 import { activePlayers, meterBetween } from "./players";
+import { sentTo } from "./sent";
 
 /** A card in the hand: an activity, or one of the two special cards. */
 export type CardKey = Activity | "proposal" | "breakup";
@@ -60,6 +61,8 @@ export function sendTargets(
   const game = view.game;
   if (!game) return [];
   const { links, used } = game.self;
+  // Which card went to whom, kept by the server: it survives a refresh.
+  const sent = sentTo(view);
   return activePlayers(view)
     .filter((p) => p.id !== view.playerId)
     .map((person) => {
@@ -68,6 +71,9 @@ export function sendTargets(
         meter: meterBetween(game, view.playerId, person.id),
         linked: links.includes(person.id),
         used: used.targets.includes(person.id) || inFlight?.to === person.id,
+        sent:
+          sent.get(person.id) ??
+          (inFlight?.to === person.id ? cardFor(inFlight.key) : null),
       };
       return { ...target, blocked: picked !== null && !canReceive(picked, target) };
     });

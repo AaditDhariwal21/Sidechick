@@ -8,7 +8,6 @@ import {
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type MouseEvent,
 } from "react";
 import { boardEntries, signed, type BoardEntry } from "../../game/board";
@@ -20,14 +19,13 @@ import { useGame, useSession } from "../../state/context";
 import { errorMessage } from "../../state/messages";
 import { AwayLine } from "../../ui/AwayTag";
 import { Button } from "../../ui/Button";
-import { CardThumb } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
 import { LockIcon } from "../../ui/icons";
 import { Meter } from "../../ui/Meter";
 import { Photo } from "../../ui/Photo";
-import { Stamp } from "../../ui/Stamp";
 import { useSteadyTap } from "../../ui/useSteadyTap";
 import { GameShell, useNotices } from "./GameShell";
+import { SENT_TITLE, SentCardsButton, SentList } from "./SentCards";
 
 export function Discussion({ view }: { view: RoomView }) {
   const lines = sentLines(view);
@@ -69,7 +67,7 @@ function useUntil(until: number | null): boolean {
   return before;
 }
 
-// --- Your cards this round ------------------------------------------------------
+// --- Cards you sent ------------------------------------------------------
 
 /** With no cards sent, the message shows this long before the board. */
 export const NOTHING_SENT_MS = 2000;
@@ -116,7 +114,7 @@ function Results({ lines, onSkip }: { lines: SentLine[]; onSkip(): void }) {
         id={title}
         className="text-center font-display text-title leading-tight"
       >
-        Your cards this round
+        {SENT_TITLE}
       </h2>
       {lines.length === 0 ? (
         <p className="mt-6 text-center text-lead text-mist">
@@ -136,49 +134,6 @@ function Results({ lines, onSkip }: { lines: SentLine[]; onSkip(): void }) {
   );
 }
 
-/** One line per card: the card, who it went to, and a stamp with the answer. */
-function SentList({
-  lines,
-  still = false,
-  className = "",
-}: {
-  lines: SentLine[];
-  /** Shown again from the board: no need to deal it out. */
-  still?: boolean;
-  className?: string;
-}) {
-  return (
-    <ul
-      aria-label="Cards you sent"
-      className={`sent-list ${still ? "is-still" : ""} ${className}`}
-    >
-      {lines.map((line, i) => (
-        <li
-          key={line.to.id}
-          aria-label={line.label}
-          className="sent-line"
-          style={{ "--i": i } as CSSProperties}
-        >
-          <CardThumb card={line.card} className="sent-card" />
-          <div
-            className={`sent-photo ${line.gone ? "opacity-50" : ""}`}
-            aria-hidden
-          >
-            <Photo {...line.to} name="" tilt={-2} />
-          </div>
-          <div className="min-w-0 flex-1" aria-hidden>
-            <p className="sent-name truncate font-bold">{line.to.name}</p>
-            <p className="text-caption leading-tight text-mist">{line.words}</p>
-          </div>
-          <Stamp ink={line.ink} className="sent-stamp shrink-0">
-            {line.result}
-          </Stamp>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // --- The board --------------------------------------------------------------------
 
 function Board({ view, lines }: { view: RoomView; lines: SentLine[] }) {
@@ -186,8 +141,6 @@ function Board({ view, lines }: { view: RoomView; lines: SentLine[] }) {
   const tap = useSteadyTap(scroller);
   const [open, setOpen] = useState<Person | null>(null);
   const close = useCallback(() => setOpen(null), []);
-  const [yours, setYours] = useState(false);
-  const closeYours = useCallback(() => setYours(false), []);
   const entries = boardEntries(view);
 
   return (
@@ -201,14 +154,7 @@ function Board({ view, lines }: { view: RoomView; lines: SentLine[] }) {
       >
         {lines.length > 0 && (
           <div className="mx-auto mb-2 flex max-w-[1700px] justify-end">
-            <button
-              type="button"
-              onClick={() => setYours(true)}
-              className="flex items-center gap-1.5 rounded-full bg-velvet py-1.5 pr-3.5 pl-2 text-caption font-bold text-paper outline-2 outline-velvet-light hover:bg-velvet-light"
-            >
-              <CardThumb card={lines[0]!.card} className="w-5" />
-              Your cards
-            </button>
+            <SentCardsButton lines={lines} />
           </div>
         )}
         <h2 className="sr-only">This round&rsquo;s changes</h2>
@@ -226,16 +172,12 @@ function Board({ view, lines }: { view: RoomView; lines: SentLine[] }) {
       </div>
       <EndDiscussion view={view} />
       {open && <PlayerDetail view={view} person={open} onClose={close} />}
-      {yours && (
-        <Dialog wide title="Your cards this round" onClose={closeYours}>
-          <SentList lines={lines} still />
-        </Dialog>
-      )}
     </>
   );
 }
 
-function BoardRow({
+/** One player's row. How to play shows two of them. */
+export function BoardRow({
   entry,
   mine,
   onOpen,

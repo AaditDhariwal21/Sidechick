@@ -57,7 +57,17 @@ export function HowToPlay() {
     >
       <div className="howto-layout">
         <header className="howto-top flex items-center justify-between gap-3">
-          <p className="font-display text-lead text-mist">How to play</p>
+          <p className="font-display text-lead text-mist">
+            How to play
+            {/* The slide's own name says it too, for screen readers. */}
+            <span
+              aria-hidden
+              data-progress
+              className="ml-3 font-body text-caption font-bold text-paper/80 tabular-nums"
+            >
+              {at + 1} of {SLIDES.length}
+            </span>
+          </p>
           <button
             type="button"
             onClick={close}
@@ -96,7 +106,9 @@ export function HowToPlay() {
             >
               <div className="howto-art">
                 <div aria-hidden className="curtain absolute inset-0 -z-10" />
-                <div className="howto-art-box">{slide.art}</div>
+                <div className={`howto-art-box ${slide.wide ? "is-wide" : ""}`}>
+                  {slide.art}
+                </div>
               </div>
               <div className="howto-text">
                 <h2 className="font-display text-title">{slide.title}</h2>

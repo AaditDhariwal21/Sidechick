@@ -40,7 +40,7 @@ Our watch list:
 - does anyone accept only their favorite card
 - Sidechick 2-card hand, Heartbreaker strength, especially at 10+ players
 - do meters reach 100 too often
-- is the "Your cards this round" screen useful, and is 6 seconds right
+- is the "Cards you sent" screen useful, and is 6 seconds right
 - did anyone's screen give away their role
 - lag, disconnects, phones locking, readability in a dim room
 

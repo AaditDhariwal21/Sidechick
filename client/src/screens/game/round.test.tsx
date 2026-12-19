@@ -153,6 +153,39 @@ test("with nothing left to send, it says so calmly", () => {
   expect(screen.getByText(/Every card is out/)).toBeTruthy();
 });
 
+/** Ana already sent "Dinner out?" to Ben and "I'm out." to Cy this round. */
+const sentAlready = (g: PlayerView) => {
+  g.self.used.targets = ["p2", "p3"];
+  g.history = [
+    { round: 4, from: "p1", to: "p2", card: { kind: "activity", activity: "food" }, outcome: "pending" },
+    { round: 4, from: "p1", to: "p3", card: { kind: "breakup" }, outcome: "pending" },
+    // Not this round's, and not Ana's own: no mark for either.
+    { round: 3, from: "p1", to: "p4", card: { kind: "activity", activity: "art" }, outcome: "accepted" },
+    { round: 3, from: "p5", to: "p1", card: { kind: "activity", activity: "games" }, outcome: "rejected" },
+  ];
+};
+
+test("each player you sent a card shows its small picture on their photo, from what the server keeps", () => {
+  // Drawn from the server's view, so a refresh or reconnect shows the same.
+  show(room("send", sentAlready));
+  const mark = (id: string) => player(id).querySelector("[data-sent-mark]");
+  expect(player("p2").disabled).toBe(true);
+  expect(mark("p2")?.textContent).toBe(", sent Dinner out?");
+  expect(mark("p3")?.textContent).toBe(", sent I'm out.");
+  // Inside the print, on the picture's corner, not over the name.
+  expect(mark("p2")?.parentElement?.tagName).toBe("FIGURE");
+  for (const id of ["p4", "p5", "p6"]) expect(mark(id)).toBeNull();
+});
+
+test("the card on its way marks its player at once", async () => {
+  const wire = fakeWire();
+  show(room("send"), wire);
+  fireEvent.click(card("movies")!);
+  fireEvent.click(player("p4"));
+  expect(player("p4").querySelector("[data-sent-mark]")?.textContent).toBe(", sent Movie night?");
+  await settle();
+});
+
 test("a player whose phone is away is marked, and can still be picked", () => {
   const view = room("send");
   view.players[1]!.connected = false;
@@ -219,6 +252,49 @@ test("a refused answer is taken back, with the reason", async () => {
   expect(screen.getByText("Too late: the game has moved on.")).toBeTruthy();
 });
 
+test("the accept phase's Cards you sent lists your cards, each Waiting, with no stamps and nothing about who sent you cards", () => {
+  show(
+    room("accept", (g) => {
+      inbox(g);
+      sentAlready(g);
+    }),
+  );
+  // Above the cards sent to you, not over them.
+  const button = screen.getByRole("button", { name: "Cards you sent" });
+  const first = screen.getAllByRole("article")[0]!;
+  expect(button.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.click(button);
+  const dialog = screen.getByRole("dialog", { name: "Cards you sent" });
+  expect(within(dialog).getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual([
+    "Dinner out? to Ben: waiting",
+    "I'm out. to Cy: waiting",
+  ]);
+  expect(dialog.textContent).toContain("Waiting");
+  expect(dialog.textContent).not.toMatch(/Accepted|Rejected|Link over/);
+  expect(dialog.querySelector(".sent-stamp")).toBeNull();
+  // Di and Ed sent Ana cards; she sent them none: they are not in it.
+  expect(dialog.textContent).not.toMatch(/\b(Di|Ed)\b/);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("the accept phase's panel closes by itself when the phase ends", () => {
+  const { update } = show(room("accept", sentAlready));
+  fireEvent.click(screen.getByRole("button", { name: "Cards you sent" }));
+  expect(screen.getByRole("dialog", { name: "Cards you sent" })).toBeTruthy();
+  update(
+    room("discussion", (g) => {
+      resolved(g);
+    }),
+  );
+  expect(screen.queryByRole("dialog", { name: "Cards you sent" })).toBeNull();
+});
+
+test("no Cards you sent in the accept phase if you sent nothing", () => {
+  show(room("accept", inbox));
+  expect(screen.queryByRole("button", { name: "Cards you sent" })).toBeNull();
+});
+
 test("no incoming cards: a friendly empty state", () => {
   show(room("accept"));
   expect(screen.getByText("No cards this time")).toBeTruthy();
@@ -268,8 +344,11 @@ test("the board: a row per player, signed changes, and the rest counted", () => 
   expect(rows[0]!.textContent).toContain("−10");
   expect(rows[0]!.textContent).toContain("+1 more");
   expect(rows[2]!.textContent).toContain("No change this round");
-  // Never who sent what, or links, on the board.
-  expect(document.body.textContent).not.toMatch(/You and me|sent|linked/);
+  // Never who sent what, or links, on the board. ("Cards you sent" is only the
+  // name of the button that opens your own cards.)
+  expect(document.body.textContent!.replace("Cards you sent", "")).not.toMatch(
+    /You and me|sent|linked/,
+  );
 });
 
 test("End discussion shows the count, and a second tap takes it back", async () => {
@@ -314,7 +393,7 @@ test("your own row shows only your public meters", () => {
   expect(dialog.textContent).not.toContain("history");
 });
 
-// --- Your cards this round ---------------------------------------------------------
+// --- Cards you sent ---------------------------------------------------------
 
 /** The discussion while its results screen shows. Ana sent four cards in round 4. */
 const results = (change: (g: PlayerView) => void = () => {}) =>
@@ -340,7 +419,7 @@ const results = (change: (g: PlayerView) => void = () => {}) =>
 
 test("after the accept phase: each card you sent, who it went to, and its stamp", () => {
   show(results());
-  expect(screen.getByRole("heading", { name: "Your cards this round" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Cards you sent" })).toBeTruthy();
   const list = screen.getByRole("list", { name: "Cards you sent" });
   expect(within(list).getAllByRole("listitem").map((line) => line.getAttribute("aria-label"))).toEqual([
     "You and me? to Ben: accepted",
@@ -362,7 +441,7 @@ test("after the accept phase: each card you sent, who it went to, and its stamp"
 test("a tap anywhere, or Escape, goes to the board on this phone only", () => {
   const wire = fakeWire();
   show(results(), wire);
-  fireEvent.click(screen.getByRole("heading", { name: "Your cards this round" }));
+  fireEvent.click(screen.getByRole("heading", { name: "Cards you sent" }));
   expect(screen.getByRole("button", { name: "End discussion" })).toBeTruthy();
   expect(wire.asked).toEqual([]);
 
@@ -376,7 +455,7 @@ test("the menu and role icon still work there, without skipping", () => {
   show(results());
   fireEvent.click(screen.getByRole("button", { name: "Your role" }));
   expect(screen.getByRole("dialog")).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Your cards this round" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Cards you sent" })).toBeTruthy();
 });
 
 test("a menu or panel opened there stays open when the board takes over", () => {
@@ -401,25 +480,25 @@ test("with nothing sent: a short message, then the board", () => {
     expect(screen.queryByRole("list", { name: "Cards you sent" })).toBeNull();
     act(() => vi.advanceTimersByTime(2000));
     expect(screen.getByRole("button", { name: "End discussion" })).toBeTruthy();
-    // And no "Your cards" on the board.
-    expect(screen.queryByRole("button", { name: "Your cards" })).toBeNull();
+    // And no "Cards you sent" on the board.
+    expect(screen.queryByRole("button", { name: "Cards you sent" })).toBeNull();
   } finally {
     vi.useRealTimers();
   }
 });
 
-test("the board's Your cards opens this round's list again, closed by Escape or a tap outside", () => {
+test("the board's Cards you sent opens this round's list again, closed by Escape or a tap outside", () => {
   show(results((g) => g.history.splice(3)));
   fireEvent.keyDown(window, { key: "Escape" });
-  fireEvent.click(screen.getByRole("button", { name: "Your cards" }));
-  const dialog = screen.getByRole("dialog", { name: "Your cards this round" });
+  fireEvent.click(screen.getByRole("button", { name: "Cards you sent" }));
+  const dialog = screen.getByRole("dialog", { name: "Cards you sent" });
   expect(within(dialog).getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual([
     "You and me? to Ben: accepted",
   ]);
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "Your cards" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cards you sent" }));
   fireEvent.click(screen.getByRole("dialog").parentElement!);
   expect(screen.queryByRole("dialog")).toBeNull();
 });

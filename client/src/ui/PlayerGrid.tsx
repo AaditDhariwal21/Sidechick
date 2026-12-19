@@ -1,4 +1,4 @@
-import type { Avatar, PlayerId } from "@sidechick/shared";
+import type { Avatar, Card, PlayerId } from "@sidechick/shared";
 import {
   useLayoutEffect,
   useRef,
@@ -7,7 +7,9 @@ import {
   type MouseEvent,
   type RefObject,
 } from "react";
+import { cardWords } from "../game/sent";
 import { AwayTag } from "./AwayTag";
+import { CardIndex } from "./Card";
 import { gridLayout } from "./layout";
 import { Meter } from "./Meter";
 import { Photo } from "./Photo";
@@ -30,6 +32,8 @@ export interface GridPlayer {
   blocked?: boolean;
   /** Lost their connection for now. They can still be sent a card. */
   away?: boolean;
+  /** The card you sent them this round: its small picture marks their photo. */
+  sent?: Card | null;
 }
 
 interface Threads {
@@ -150,12 +154,13 @@ export function PlayerGrid({
                 data-player={player.id}
                 disabled={player.used || player.blocked}
                 onClick={pick(player.id)}
-                className="player-tile relative block w-full text-left transition-opacity duration-150 disabled:opacity-40"
+                className="player-tile relative block w-full text-left"
               >
                 <Photo
                   {...player}
                   meter={<Meter value={player.meter} name={player.name} />}
                   tilt={TILTS[i % TILTS.length]}
+                  mark={player.sent && <SentMark card={player.sent} />}
                 />
                 {player.away && <AwayTag />}
               </button>
@@ -188,6 +193,19 @@ export function PlayerGrid({
         </ul>
       </div>
     </div>
+  );
+}
+
+/**
+ * The card you sent this player, small on the corner of their picture. It stays
+ * clear while the rest of the photo is greyed out.
+ */
+function SentMark({ card }: { card: Card }) {
+  return (
+    <span className="sent-mark" data-sent-mark>
+      <CardIndex card={card} className="size-full rounded-[3px]" />
+      <span className="sr-only">, sent {cardWords(card)}</span>
+    </span>
   );
 }
 

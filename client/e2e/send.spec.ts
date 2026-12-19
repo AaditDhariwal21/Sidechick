@@ -128,6 +128,71 @@ test("a real tap sends the card, and the scroll position stays", async ({
   expect(await scrollTop(page)).toBe(before);
 });
 
+test("a player sent a card shows its small picture on their photo, clear while they are greyed out", async ({
+  page,
+}) => {
+  // Three links, so some photos have a thread's pin.
+  await page.goto(`${GAME}&links=3`);
+  await expect(cards(page)).toHaveCount(7);
+  const keys = await cards(page).evaluateAll((all) =>
+    all
+      .map((c) => c.getAttribute("data-card")!)
+      .filter((k) => k !== "proposal" && k !== "breakup"),
+  );
+  const ids = await page
+    .locator("[data-player]")
+    .evaluateAll((tiles) => tiles.map((t) => t.getAttribute("data-player")!));
+  const pinned = (await page.locator("[data-pin]").first().getAttribute("data-pin"))!;
+  const targets = [pinned, ids.find((id) => id !== pinned)!];
+
+  for (const [i, id] of targets.entries()) {
+    await pickCard(page, keys[i]!);
+    const tile = page.locator(`[data-player="${id}"]`);
+    await tile.tap();
+    await expect(tile).toBeDisabled();
+    const mark = tile.locator("[data-sent-mark]");
+    await expect(mark).toBeVisible();
+    // The grey fade takes 150 ms.
+    await page.waitForTimeout(300);
+    const found = await mark.evaluate((m) => {
+      const r = (e: Element | null) => e!.getBoundingClientRect();
+      const figure = m.closest("figure")!;
+      const picture = r(figure.querySelector("svg"));
+      const name = r(figure.querySelector("figcaption"));
+      const meter = r(figure.querySelector("[data-photo-meter]"));
+      const id = figure.closest("[data-player]")!.getAttribute("data-player");
+      const pin = document.querySelector(`[data-pin="${id}"]`);
+      const own = r(m);
+      const hit = (b: DOMRect) =>
+        own.left < b.right && b.left < own.right && own.top < b.bottom && b.top < own.bottom;
+      return {
+        size: own.width,
+        inPicture:
+          own.left >= picture.left - 2 &&
+          own.right <= picture.right + 2 &&
+          own.bottom <= picture.bottom + 2,
+        // The face is in the middle of the picture.
+        clearOfFace: own.left > picture.left + picture.width * 0.62,
+        overName: hit(name),
+        overMeter: hit(meter),
+        overPin: pin ? hit(r(pin)) : false,
+        opacity: getComputedStyle(m).opacity,
+        print: getComputedStyle(figure.firstElementChild!).opacity,
+      };
+    });
+    expect(found).toMatchObject({
+      inPicture: true,
+      clearOfFace: true,
+      overName: false,
+      overMeter: false,
+      overPin: false,
+      opacity: "1",
+      print: "0.4",
+    });
+    expect(found.size).toBeGreaterThanOrEqual(21);
+  }
+});
+
 test("tapping empty space puts the card back, and another card switches", async ({
   page,
 }) => {

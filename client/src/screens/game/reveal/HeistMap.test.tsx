@@ -155,10 +155,12 @@ describe("in sync", () => {
   });
 
   test("what already happened shows without its animation; what is happening joins part way", () => {
+    // The clock stands still, so the check does not depend on how busy the machine is.
+    vi.useFakeTimers({ now: Date.now() });
     show(viewAt(1, game(), { since: T.lightsUp + 2 * T.perRole + 200 }));
     const items = [...document.querySelectorAll("[data-pair-label]")].map((e) => e.closest(".reveal-item")!);
     // The latest started 200 ms ago: it plays on from there.
-    expect((items.at(-1) as HTMLElement).style.getPropertyValue("--delay")).toMatch(/^-2\d\dms$/);
+    expect((items.at(-1) as HTMLElement).style.getPropertyValue("--delay")).toBe("-200ms");
   });
 });
 

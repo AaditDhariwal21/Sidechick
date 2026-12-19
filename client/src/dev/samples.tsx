@@ -195,7 +195,7 @@ export function GameSample({ options }: { options: GameOptions }) {
     if (from && target) setFlight({ card: chosen, from, to: target });
     setHand((cards) => cards.filter((c) => c.key !== chosen.key));
     setPlayers((all) =>
-      all.map((p) => (p.id === to ? { ...p, used: true } : p)),
+      all.map((p) => (p.id === to ? { ...p, used: true, sent: chosen.card } : p)),
     );
     setSelected(null);
   };

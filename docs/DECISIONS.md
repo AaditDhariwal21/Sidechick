@@ -50,32 +50,38 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
 - End game (host only) skips the final reveal. Everyone sees all roles and true
   pairs, with no wins or losses, then Play again and Leave.
 - Reveal data is sent one section at a time, only when the host reaches it.
-- After the accept phase in rounds 1-9, each phone shows "Your cards this
-  round" for 6 seconds (config: `flip`, named for the short flip it replaced).
+- After the accept phase in rounds 1-9, each phone shows "Cards you sent"
+  for 6 seconds (config: `flip`, named for the short flip it replaced).
   The server adds these seconds before the discussion's own time, so the
   discussion keeps its full length, and a phone that returns during them lands
   on the same screen.
-  - One line per card sent this round, appearing quickly one after another:
-    the card's picture in its own colors with its words beside it (a whole
-    card is too small to read at seven lines on a 360x640 phone), the target's
-    print and name, and a large stamp: Accepted (frost) or Rejected (lipstick).
-    "I'm out." has no answer, so its stamp says "Link over" (paper). A card to
-    someone who left says "Left" (mist). On wide, short screens the lines sit
-    in two columns.
+  - A list, one card per row, appearing quickly one after another: the card's
+    picture in its own colors and its full line, "to", the target's print and
+    full name, and the answer in its own space at the end of the row: an
+    Accepted (frost) or Rejected (lipstick) stamp. "I'm out." has no answer, so
+    its stamp says "Link over" (paper). A card to someone who left says "Left"
+    (mist). On a narrow screen the target goes on a second line under the
+    card's line, with the whole width for the name; wider screens show each
+    card on one line. No stamp or label ever lies over text or a photo, and no
+    name or card line is cut off. Seven rows scroll if they must on a 360x640
+    phone.
   - A tap or click anywhere, or Enter, Space or Escape, skips to the board on
     that phone only. Nobody else's timing changes. The header's menu and role
     icon still work there without skipping.
   - With no cards sent, "You didn't send any cards" shows for 2 seconds, then
     the board.
-  - During that round's discussion, a small "Your cards" button on the board
-    (only if you sent any) opens the same list, closed by a tap outside or
-    Escape.
+  - A full-size "Cards you sent" button (only if you sent any) opens the same list
+    in a panel, closed by a tap outside or Escape: on the board during that
+    round's discussion, and above the incoming cards in the accept phase. In
+    the accept phase no answers are known yet, so each row says "Waiting" in a
+    plain style instead of a stamp, and the panel closes by itself when the
+    phase ends.
   - Only your own cards: nothing shows who sent cards to you.
 - Round 10 shows no results screen. Its results stay hidden until the
   reveal shows them. Instead, a short themed line shows for 3 seconds before
   the reveal. The wording lives in config; use "No more secrets." for now.
-- After the 5-second countdown, the role reveal lasts 15 seconds, then round 1
-  starts. (It was 10; changed after the first full playthrough.)
+- After the 5-second countdown, the role reveal lasts 12 seconds, then round 1
+  starts. (It was 10, then 15 after the first full playthrough.)
 - Before every send phase, round 1 included, the server runs a round intro of
   2.5 seconds as its own timed step, so the send phase keeps its full time.
   Both lengths are in config. Nothing can be sent or tapped during the intro,
@@ -179,6 +185,11 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
     be tapped: for "You and me?", anyone already linked or under the link line;
     for "I'm out.", anyone not linked. A player already sent a card this round
     cannot get another. These are the server's rules, shown in advance.
+  - A player you sent a card this round is greyed out and shows that card's
+    small picture, the one in the card's top-left corner, on the bottom-right
+    corner of their picture: clear of the face, name, meter and thread's pin,
+    and not greyed out itself. Only on your own screen, and it stays after a
+    refresh or reconnect.
   - Hand: a small, tight fan like cards held in one hand, low on the screen:
     about the top half of each card shows and the rest is below the edge. Each
     card shows its whole corner picture and at least 36 px to tap. The overlap

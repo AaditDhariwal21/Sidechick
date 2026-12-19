@@ -16,7 +16,7 @@ describe("the order and length of stages", () => {
     const round = [["intro", 2_500], ["send", 30_000], ["accept", 30_000], ["discussion", 156_000]];
     expect(seen.map((v) => [v.stage, v.timing && v.timing.endsAt - v.timing.startedAt])).toEqual([
       ["countdown", 5_000],
-      ["roleReveal", 15_000],
+      ["roleReveal", 12_000],
       ...Array.from({ length: 9 }, () => round).flat(),
       ["intro", 2_500],
       ["send", 30_000],
@@ -26,7 +26,7 @@ describe("the order and length of stages", () => {
     ]);
     // 29 phases with deadlines each close half a second late. Intros do not.
     expect(h.clock.now() - start).toBe(
-      20_000 + 10 * 2_500 + 9 * 216_000 + 60_000 + 3_000 + 29 * T.grace,
+      17_000 + 10 * 2_500 + 9 * 216_000 + 60_000 + 3_000 + 29 * T.grace,
     );
     expect(h.clock.waiting).toBe(0);
   });

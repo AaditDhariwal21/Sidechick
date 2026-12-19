@@ -1,10 +1,12 @@
 // Accept phase: every card sent to you, by sender, alphabetical. The first tap
 // is final, so the two buttons are big and far apart, and a scroll never
-// counts as a tap. Answered cards stay where they are, only quieter.
+// counts as a tap. Answered cards stay where they are, only quieter. Above
+// them, "Cards you sent" lists your own cards, with no answers yet.
 
 import type { InboxCard, PlayerId, RoomView } from "@sidechick/shared";
 import { useRef, useState, type MouseEvent } from "react";
 import { byName, meterBetween, people, type Person } from "../../game/players";
+import { sentLines } from "../../game/sent";
 import { useSession } from "../../state/context";
 import { errorMessage } from "../../state/messages";
 import { AwayLine } from "../../ui/AwayTag";
@@ -14,6 +16,7 @@ import { Meter } from "../../ui/Meter";
 import { Photo } from "../../ui/Photo";
 import { useSteadyTap } from "../../ui/useSteadyTap";
 import { GameShell, useNotices } from "./GameShell";
+import { SentCardsButton } from "./SentCards";
 
 type Answer = "accepted" | "rejected";
 
@@ -47,6 +50,8 @@ export function AcceptPhase({ view }: { view: RoomView }) {
   const answerOf = (card: InboxCard): Answer | null =>
     card.response ?? sending[card.from] ?? null;
   const left = cards.filter((c) => needsAnswer(c) && !answerOf(c)).length;
+  // Your own cards only: it says nothing about who sent cards to you.
+  const sent = sentLines(view);
 
   const answer = async (card: Incoming, accept: boolean, event: MouseEvent) => {
     if (!tap.steady(event) || answerOf(card)) return;
@@ -76,6 +81,12 @@ export function AcceptPhase({ view }: { view: RoomView }) {
         onPointerDownCapture={tap.onPointerDownCapture}
         className="-mx-3 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-2 pb-4 select-none @xl:-mx-6 @xl:px-6"
       >
+        {/* Above the cards, never over them. It closes when the phase ends. */}
+        {sent.length > 0 && (
+          <div className="accept-sent">
+            <SentCardsButton lines={sent} />
+          </div>
+        )}
         {cards.length === 0 ? (
           <div className="grid flex-1 place-items-center text-center">
             <div className="max-w-xs">

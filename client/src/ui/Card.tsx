@@ -353,18 +353,44 @@ function picture(
   };
 }
 
-/** A card's picture, small in its top-left corner, so it is known when overlapped. */
-function CornerIndex({ card, locked }: { card: Card; locked: boolean }) {
+/**
+ * A card's small picture, as in its top-left corner. Also marks, in the send
+ * phase, which card went to whom. Sized and outlined by `className`.
+ */
+export function CardIndex({
+  card,
+  locked = false,
+  corner = false,
+  className = "",
+}: {
+  card: Card;
+  locked?: boolean;
+  /** The card's own corner, which browser tests find by `data-index`. */
+  corner?: boolean;
+  className?: string;
+}) {
   const { svg, viewBox } = picture(card, locked);
   return (
     <span
-      data-index
-      className={`absolute top-[4cqi] left-[4cqi] grid size-[25cqi] place-items-center rounded-[4cqi] outline-[1.5cqi] outline-night ${locked ? "bg-velvet" : "bg-paper"}`}
+      data-index={corner ? "" : undefined}
+      className={`grid place-items-center ${locked ? "bg-velvet" : "bg-paper"} ${className}`}
     >
       <svg viewBox={viewBox} className="w-[82%] overflow-visible" aria-hidden>
         {svg}
       </svg>
     </span>
+  );
+}
+
+/** A card's picture, small in its top-left corner, so it is known when overlapped. */
+function CornerIndex({ card, locked }: { card: Card; locked: boolean }) {
+  return (
+    <CardIndex
+      card={card}
+      locked={locked}
+      corner
+      className="absolute top-[4cqi] left-[4cqi] size-[25cqi] rounded-[4cqi] outline-[1.5cqi] outline-night"
+    />
   );
 }
 

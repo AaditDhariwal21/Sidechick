@@ -247,12 +247,30 @@ test("two players send, accept, reject, link and break up, and refresh at every 
   await sendActivity(ben, "Ana");
   await ana.reload();
   await stage(ana, "send");
-  // Still sent: gone from the hand, and Ben can't get another.
+  // Still sent: gone from the hand, and Ben can't get another. His photo
+  // still shows the card's small picture, fully clear while he is greyed out,
+  // and only on Ana's screen.
   await expect(ana.locator(`[data-card="${anaCard}"]`)).toHaveCount(0);
   await expect(tile(ana, "Ben")).toBeDisabled();
+  const mark = tile(ana, "Ben").locator("[data-sent-mark]");
+  await expect(mark).toBeVisible();
+  expect(await mark.evaluate((m) => getComputedStyle(m).opacity)).toBe("1");
+  expect(
+    await tile(ana, "Ben").evaluate((t) => getComputedStyle(t).opacity),
+  ).toBe("1");
+  await expect(ben.locator("[data-sent-mark]")).toHaveCount(1);
+  await expect(tile(ben, "Ana").locator("[data-sent-mark]")).toHaveCount(1);
 
   // Ben answers, then refreshes: the answer stands.
   await Promise.all([stage(ana, "accept"), stage(ben, "accept")]);
+  // Cards you sent, in the accept phase: no answer yet, so "Waiting".
+  await ana.getByRole("button", { name: "Cards you sent" }).click();
+  await expect(
+    ana.getByRole("dialog").getByRole("listitem", { name: /to Ben: waiting$/ }),
+  ).toBeVisible();
+  await expect(ana.getByRole("dialog")).not.toContainText(/Accepted|Rejected/);
+  await ana.keyboard.press("Escape");
+  await expect(ana.getByRole("dialog")).toHaveCount(0);
   await answer(ben, true, "Ana");
   await answer(ana, true, "Ben");
   await ben.reload();
@@ -261,16 +279,16 @@ test("two players send, accept, reject, link and break up, and refresh at every 
   await expect(fromAna).toContainText("Accepted");
   await expect(fromAna.getByRole("button")).toHaveCount(0);
 
-  // Your cards this round, then the board: a tap skips to it. "Your cards"
+  // Cards you sent, then the board: a tap skips to it. "Cards you sent"
   // shows the list again. Ending the discussion early, and taking it back.
   await stage(ana, "discussion");
   const yours = (page: Page) => page.getByRole("list", { name: "Cards you sent" });
   await expect(yours(ana).getByRole("listitem", { name: /to Ben: accepted$/ })).toBeVisible();
-  await ana.getByRole("heading", { name: "Your cards this round" }).click();
+  await ana.getByRole("heading", { name: "Cards you sent" }).click();
   await expect(ana.getByRole("button", { name: "End discussion" })).toBeVisible({
     timeout: 10_000,
   });
-  await ana.getByRole("button", { name: "Your cards" }).click();
+  await ana.getByRole("button", { name: "Cards you sent" }).click();
   await expect(yours(ana).getByRole("listitem", { name: /to Ben: accepted$/ })).toBeVisible();
   await ana.keyboard.press("Escape");
   await expect(ana.getByRole("dialog")).toHaveCount(0);
