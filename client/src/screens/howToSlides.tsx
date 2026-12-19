@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ActivityCard, SpecialCard } from "../ui/Card";
 import { RoleIcon } from "../ui/icons";
 import { Meter } from "../ui/Meter";
+import { look } from "../ui/Avatar";
 import { Photo } from "../ui/Photo";
 import { ThreadLayer, type Link } from "../ui/Thread";
 import { Timer } from "../ui/Timer";
@@ -23,19 +24,12 @@ const {
   specialCards,
 } = GAME_CONFIG;
 
-const look = (
-  color: number,
-  hair: number,
-  eyes: number,
-  mouth: number,
-  facialHair = 0,
-): Avatar => ({ color, hair, eyes, mouth, facialHair });
 
 const PEOPLE = {
   meera: { name: "Meera", avatar: look(7, 1, 2, 2) },
   kabir: { name: "Kabir", avatar: look(3, 0, 1, 0) },
   riya: { name: "Riya", avatar: look(0, 2, 0, 0) },
-  dev: { name: "Dev", avatar: look(1, 3, 3, 1, 1) },
+  dev: { name: "Dev", avatar: look(1, 3, 3, 1, 3) },
 };
 
 /** "+10", "−20": signed, with a real minus sign. */
@@ -315,7 +309,8 @@ export const SLIDES: Slide[] = [
     text: (
       <>
         Send for {clock(phaseSeconds.send)}, accept for{" "}
-        {clock(phaseSeconds.accept)}, then talk it over for{" "}
+        {clock(phaseSeconds.accept)}, see how each card you sent did, then
+        talk it over for{" "}
         {clock(phaseSeconds.discussion)}. Round {rounds} is blind: no talking,
         straight to the big reveal.
       </>

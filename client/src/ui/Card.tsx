@@ -441,6 +441,42 @@ export function SpecialCard({
   );
 }
 
+/**
+ * A card's picture alone, in the card's own colors: for a list, where a whole
+ * card would be too small to read. Its words go beside it as plain text.
+ */
+export function CardThumb({ card, className = "" }: { card: Card; className?: string }) {
+  if (card.kind === "activity") {
+    const art = ART[card.activity];
+    return (
+      <div
+        aria-hidden
+        className={`@container lay aspect-square overflow-hidden rounded-[12%] outline-2 outline-night ${className}`}
+        style={{ background: art.color }}
+      >
+        <div
+          className="halftone grid size-full place-items-center"
+          style={{ "--dots": art.dots } as CSSProperties}
+        >
+          <svg viewBox="0 0 100 100" className="w-[84%] overflow-visible">
+            {art.picture}
+          </svg>
+        </div>
+      </div>
+    );
+  }
+  const { svg, viewBox } = picture(card, false);
+  return (
+    <div aria-hidden className={`@container lay aspect-square ${className}`}>
+      <div className="napkin grid size-full place-items-center bg-paper">
+        <svg viewBox={viewBox} className="w-[88%]">
+          {svg}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 /** Any card in a hand. */
 export function CardFace({
   card,

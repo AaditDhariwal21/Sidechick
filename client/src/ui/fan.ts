@@ -170,3 +170,51 @@ function centre(
   const shift = (width - (right - left)) / 2 - left;
   return places.map((place) => ({ ...place, x: place.x + shift }));
 }
+
+// --- The line ---------------------------------------------------------------
+
+/** The most cards a hand holds. Whether it is a line is decided for a full hand. */
+export const FULL_HAND = 7;
+/**
+ * A card in a line is never narrower than this, the smallest card the game
+ * draws anywhere: when 7 do not fit at that size, it stays a fan.
+ */
+export const LINE_MIN = 80;
+/** Space between cards in a line. */
+export const LINE_GAP = 10;
+/** How far a selected card rises out of the line. */
+export const LINE_LIFT = 14;
+
+/**
+ * How wide each card is when a full hand fits side by side at a comfortable
+ * size, or null when it does not, and the hand stays a fan. Decided for a full
+ * hand, never for the cards left, so a hand does not change shape as cards are
+ * sent, and every role's hand takes the same shape.
+ */
+export function lineCard(width: number, card: number): number | null {
+  const fits = (width - 2 * EDGE - (FULL_HAND - 1) * LINE_GAP) / FULL_HAND;
+  const size = Math.floor(Math.min(card, fits));
+  return size >= LINE_MIN ? size : null;
+}
+
+/**
+ * Cards side by side, straight, centred, with small gaps. They rest at the
+ * bottom of the strip, and a selected card rises a little.
+ */
+export function lineLayout({
+  count,
+  width,
+  height,
+  card,
+  lifted,
+}: FanInput): Placed[] {
+  const tall = card * CARD_RATIO;
+  const rest = height - tall;
+  const row = count * card + (count - 1) * LINE_GAP;
+  const start = (width - row) / 2;
+  return Array.from({ length: count }, (_, i) => ({
+    x: start + i * (card + LINE_GAP),
+    y: i === lifted ? Math.max(0, rest - LINE_LIFT) : rest,
+    turn: 0,
+  }));
+}

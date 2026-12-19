@@ -81,7 +81,7 @@ try {
       socket.on("connect_error", reject);
     });
   };
-  const avatar = { color: 0, hair: 0, eyes: 0, mouth: 0, facialHair: 0 };
+  const avatar = { color: 0, backdrop: 0, hair: 0, eyes: 0, mouth: 0, details: 0 };
   const host = await phone();
   const created = await host.timeout(5000).emitWithAck("room:create", { name: "Ann", avatar });
   check(created.ok, "a phone creates a room");

@@ -8,10 +8,11 @@ const choice = (options: number) => z.int().min(0).max(options - 1);
 
 const avatar = z.strictObject({
   color: choice(AVATAR_OPTIONS.color),
+  backdrop: choice(AVATAR_OPTIONS.backdrop),
   hair: choice(AVATAR_OPTIONS.hair),
   eyes: choice(AVATAR_OPTIONS.eyes),
   mouth: choice(AVATAR_OPTIONS.mouth),
-  facialHair: choice(AVATAR_OPTIONS.facialHair),
+  details: choice(AVATAR_OPTIONS.details),
 });
 
 /** Long enough for any real ID, token, code or name. Rooms check the rest. */

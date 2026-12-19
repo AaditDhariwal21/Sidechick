@@ -3,7 +3,7 @@
 // with the reason.
 
 import { GAME_CONFIG, type PlayerId, type RoomView } from "@sidechick/shared";
-import { useRef, useState, type MouseEvent } from "react";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
 import {
   canSendAnything,
   cardFor,
@@ -20,6 +20,7 @@ import { cardWidth, handHeight } from "../../ui/layout";
 import { PlayerGrid } from "../../ui/PlayerGrid";
 import { useSize } from "../../ui/useSize";
 import { GameShell, useNotices } from "./GameShell";
+import { RoundIntro } from "./RoundIntro";
 
 export function SendPhase({ view }: { view: RoomView }) {
   const session = useSession();
@@ -30,10 +31,16 @@ export function SendPhase({ view }: { view: RoomView }) {
   const [inFlight, setInFlight] = useState<InFlight | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const [pin, setPin] = useState<SVGSVGElement | null>(null);
+  // The round intro comes first: the same screen, with nothing to use yet.
+  const intro = view.stage === "intro";
+  const [title, setTitle] = useState<HTMLParagraphElement | null>(null);
+  const [landed, setLanded] = useState(false);
+  const onLanded = useCallback(() => setLanded(true), []);
   const game = view.game!;
   const me = view.players.find((p) => p.id === view.playerId);
 
-  const unlocking = game.round === GAME_CONFIG.unlockRound;
+  // The special cards pop open once the intro has said so.
+  const unlocking = game.round === GAME_CONFIG.unlockRound && !intro;
   const cards = handCards(view, inFlight).map((c) =>
     unlocking && c.card.kind !== "activity" ? { ...c, unlocking: true } : c,
   );
@@ -84,7 +91,17 @@ export function SendPhase({ view }: { view: RoomView }) {
       urgent={picked !== null}
       you={me && { avatar: me.avatar }}
       pinRef={setPin}
+      titleRef={setTitle}
+      titleHidden={intro && !landed}
     >
+      {intro && view.timing && (
+        <RoundIntro
+          round={game.round}
+          timing={view.timing}
+          title={title}
+          onLanded={onLanded}
+        />
+      )}
       <div
         ref={root}
         onClick={onBackground}
@@ -102,7 +119,7 @@ export function SendPhase({ view }: { view: RoomView }) {
             selected={picked?.key ?? null}
             onSelect={(key) => setSelected(key as CardKey | null)}
             card={card}
-            className="-mx-3 w-[calc(100%+1.5rem)] max-w-3xl shrink-0 @xl:mx-auto @xl:w-full"
+            className="-mx-3 w-[calc(100%+1.5rem)] max-w-6xl shrink-0 @xl:mx-auto @xl:w-full"
             height={handHeight(card)}
           />
         ) : (

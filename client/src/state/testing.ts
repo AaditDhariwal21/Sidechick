@@ -54,7 +54,7 @@ export function fakeStorage(start: Record<string, string> = {}) {
 export const fakeMemory = (start?: Record<string, string>) =>
   createMemory(fakeStorage(start));
 
-export const AVATAR = { color: 1, hair: 2, eyes: 3, mouth: 4, facialHair: 0 };
+export const AVATAR = { color: 1, backdrop: 1, hair: 2, eyes: 3, mouth: 4, details: 0 };
 
 export function sampleGame(role: Role, round = 0): PlayerView {
   return {
@@ -101,6 +101,7 @@ export function sampleView(over: Partial<RoomView> = {}): RoomView {
     })),
     serverNow: 1_000_000,
     timing: null,
+    sectionStartedAt: null,
     countdownStopped: null,
     ready: null,
     game: null,

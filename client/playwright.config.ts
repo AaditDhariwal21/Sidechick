@@ -18,6 +18,25 @@ const FAST_TIMINGS = {
   finale: 1500,
 };
 
+/**
+ * A third pair with tiny phases, to reach the final reveal quickly: see
+ * e2e/reveal.spec.ts. The reveal itself keeps its own timings. A host who is
+ * gone is replaced after 3 s.
+ */
+export const REVEAL_PORT = 5190;
+const REVEAL_SERVER_PORT = 3190;
+const REVEAL_TIMINGS = {
+  countdown: 300,
+  roleReveal: 300,
+  intro: 100,
+  send: 1500,
+  accept: 1500,
+  flip: 300,
+  discussion: 500,
+  finale: 800,
+  hostAway: 3000,
+};
+
 export default defineConfig({
   testDir: "e2e",
   // Kept out of the source tree, so nothing new needs ignoring.
@@ -52,6 +71,22 @@ export default defineConfig({
       command: `npx vite --port ${FAST_PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${FAST_PORT}/style.html`,
       env: { SIDECHICK_SERVER_PORT: String(FAST_SERVER_PORT) },
+      reuseExistingServer: false,
+    },
+    {
+      command: "npx tsx --conditions=@sidechick/source ../server/src/index.ts --dev",
+      url: `http://localhost:${REVEAL_SERVER_PORT}/health`,
+      env: {
+        PORT: String(REVEAL_SERVER_PORT),
+        ENABLE_BOTS: "true",
+        SIDECHICK_TIMINGS: JSON.stringify(REVEAL_TIMINGS),
+      },
+      reuseExistingServer: false,
+    },
+    {
+      command: `npx vite --port ${REVEAL_PORT} --strictPort --bypass-lock`,
+      url: `http://localhost:${REVEAL_PORT}/style.html`,
+      env: { SIDECHICK_SERVER_PORT: String(REVEAL_SERVER_PORT) },
       reuseExistingServer: false,
     },
   ],

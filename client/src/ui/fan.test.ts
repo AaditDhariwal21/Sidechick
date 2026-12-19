@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
   fanLayout,
+  FULL_HAND,
+  LINE_GAP,
+  LINE_LIFT,
+  LINE_MIN,
+  lineCard,
+  lineLayout,
   onScreen,
   SHOWS,
   showing,
@@ -124,4 +130,72 @@ test("on larger screens the hand stays compact in the middle", () => {
     const right = Math.max(...parts.map((p) => p.right));
     expect(Math.abs(left - (width - right))).toBeLessThan(1);
   }
+});
+
+// --- The line on larger screens ------------------------------------------------
+
+/** The hand's width on the game screen: the window less the screen's padding, up to 72rem. */
+const handWidth = (w: number) => (w >= 576 ? Math.min(w - 48, 1152) : w);
+
+describe("a line instead of a fan", () => {
+  test("phones keep the fan; tablets, laptops and PCs get a line", () => {
+    const shape = (w: number, h: number) =>
+      lineCard(handWidth(w), cardWidth(w, h)) === null ? "fan" : "line";
+    expect(shape(360, 640)).toBe("fan");
+    expect(shape(390, 844)).toBe("fan");
+    expect(shape(768, 1024)).toBe("line");
+    expect(shape(1024, 768)).toBe("line");
+    expect(shape(1366, 650)).toBe("line");
+    expect(shape(1920, 1080)).toBe("line");
+    // The game screen gives the hand less than the whole window's height.
+    expect(shape(1366, 600)).toBe("line");
+    expect(shape(768, 900)).toBe("line");
+  });
+
+  test("is decided for a full hand, so it never changes as cards are sent", () => {
+    // Room for 3 cards side by side, but not for 7: still a fan.
+    expect(lineCard(390, 87)).toBeNull();
+    const width = (FULL_HAND * LINE_MIN + (FULL_HAND - 1) * LINE_GAP + 8);
+    expect(lineCard(width, 150)).toBe(LINE_MIN);
+    expect(lineCard(width - 1, 150)).toBeNull();
+  });
+
+  test("cards are never larger than they would be in the fan", () => {
+    expect(lineCard(1872, 150)).toBe(150);
+    expect(lineCard(1318, 91)).toBe(91);
+  });
+
+  describe.each(SIZES.slice(2))("at %ix%i", (w, h) => {
+    const width = handWidth(w);
+    const card = lineCard(width, cardWidth(w, h))!;
+    const height = handHeight(cardWidth(w, h));
+
+    for (const count of [1, 4, 7]) {
+      for (const lifted of [null, 0, count - 1]) {
+        test(`${count} cards, ${lifted === null ? "none" : `card ${lifted}`} selected`, () => {
+          const places = lineLayout({ count, width, height, card, lifted });
+          places.forEach((place, i) => {
+            expect(place.turn).toBe(0);
+            // On screen, in order, with a small gap and no overlap.
+            expect(place.x).toBeGreaterThanOrEqual(0);
+            expect(place.x + card).toBeLessThanOrEqual(width);
+            const next = places[i + 1];
+            if (next) expect(next.x - (place.x + card)).toBeCloseTo(LINE_GAP);
+            // In full; the selected one a little higher, still inside the strip.
+            expect(place.y + card * CARD_RATIO).toBeLessThanOrEqual(height + 0.01);
+            const resting = places.find((_, j) => j !== lifted);
+            if (i === lifted) {
+              expect(place.y).toBeGreaterThanOrEqual(0);
+              // The strip has room for the lift, give or take rounding.
+              if (resting) expect(resting.y - place.y).toBeGreaterThan(LINE_LIFT - 1);
+            }
+          });
+          // Centred.
+          const left = places[0]!.x;
+          const right = places.at(-1)!.x + card;
+          expect(Math.abs(left - (width - right))).toBeLessThan(1);
+        });
+      }
+    }
+  });
 });

@@ -14,6 +14,7 @@ export const QUICK: RoomTimings = {
   ...ROOM_TIMINGS,
   countdown: 100,
   roleReveal: 100,
+  intro: 50,
   send: 150,
   accept: 150,
   discussion: 2000,

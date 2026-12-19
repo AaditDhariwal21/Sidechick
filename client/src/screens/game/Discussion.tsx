@@ -1,41 +1,56 @@
-// Discussion: first the flip, where each card you sent turns over to show how
-// it did, then the public board on every phone, and End discussion.
+// Discussion: first the results of the cards you sent, then the public board
+// on every phone, and End discussion.
 
-import type { RoomView, SentCard } from "@sidechick/shared";
+import type { RoomView } from "@sidechick/shared";
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type CSSProperties,
   type MouseEvent,
-  type ReactNode,
 } from "react";
 import { boardEntries, signed, type BoardEntry } from "../../game/board";
 import { historyWith } from "../../game/history";
-import { metersOf, people, type Person } from "../../game/players";
+import { metersOf, type Person } from "../../game/players";
+import { sentLines, type SentLine } from "../../game/sent";
 import { serverTime } from "../../net/clock";
 import { useGame, useSession } from "../../state/context";
 import { errorMessage } from "../../state/messages";
 import { AwayLine } from "../../ui/AwayTag";
 import { Button } from "../../ui/Button";
-import { CardFace } from "../../ui/Card";
+import { CardThumb } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
-import { CrossIcon, LockIcon, TickIcon } from "../../ui/icons";
+import { LockIcon } from "../../ui/icons";
 import { Meter } from "../../ui/Meter";
 import { Photo } from "../../ui/Photo";
+import { Stamp } from "../../ui/Stamp";
 import { useSteadyTap } from "../../ui/useSteadyTap";
 import { GameShell, useNotices } from "./GameShell";
 
 export function Discussion({ view }: { view: RoomView }) {
-  const game = view.game!;
-  const sent = game.history.filter(
-    (c) => c.round === game.round && c.from === view.playerId,
+  const lines = sentLines(view);
+  // The server gives every phone the same results window before the talking.
+  const showing = useUntil(view.timing?.flipEndsAt ?? null);
+  // Skipping is this phone's own: nobody else's timing changes.
+  const [skipped, setSkipped] = useState(false);
+  const skip = useCallback(() => setSkipped(true), []);
+  const results = showing && !skipped;
+  // One header for both, so a menu or panel opened during the results stays
+  // open when the board takes over.
+  return (
+    <GameShell
+      view={view}
+      prompt={results ? "Tap anywhere to skip" : "Talk it over"}
+    >
+      {results ? (
+        <Results lines={lines} onSkip={skip} />
+      ) : (
+        <Board view={view} lines={lines} />
+      )}
+    </GameShell>
   );
-  const flipping = useUntil(view.timing?.flipEndsAt ?? null);
-  // Nothing sent, nothing to flip: straight to the board.
-  if (flipping && sent.length > 0) return <ResultsFlip view={view} sent={sent} />;
-  return <Board view={view} />;
 }
 
 /** True until the server's clock reaches `until`. */
@@ -54,86 +69,129 @@ function useUntil(until: number | null): boolean {
   return before;
 }
 
-// --- The flip ---------------------------------------------------------------------
+// --- Your cards this round ------------------------------------------------------
 
-function ResultsFlip({ view, sent }: { view: RoomView; sent: SentCard[] }) {
-  const all = people(view);
+/** With no cards sent, the message shows this long before the board. */
+export const NOTHING_SENT_MS = 2000;
+
+const SKIP_KEYS = new Set(["Enter", " ", "Escape"]);
+
+/**
+ * How each card you sent did, one line after another. A tap or click anywhere,
+ * or Enter, Space or Escape, goes straight to the board.
+ */
+function Results({ lines, onSkip }: { lines: SentLine[]; onSkip(): void }) {
+  const title = useId();
+  useEffect(() => {
+    // Not the header's own buttons, nor anything they open.
+    const own = (target: EventTarget | null) =>
+      target instanceof Element &&
+      target.closest("button, a, input, [role=dialog], [role=menu]") !== null;
+    const onClick = (event: globalThis.MouseEvent) => {
+      if (!own(event.target)) onSkip();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (!SKIP_KEYS.has(event.key) || own(event.target)) return;
+      if (document.querySelector("[role=dialog]")) return;
+      event.preventDefault();
+      onSkip();
+    };
+    document.addEventListener("click", onClick);
+    window.addEventListener("keydown", onKey);
+    const timer =
+      lines.length === 0 ? setTimeout(onSkip, NOTHING_SENT_MS) : undefined;
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("keydown", onKey);
+      clearTimeout(timer);
+    };
+  }, [onSkip, lines.length]);
+
   return (
-    <GameShell view={view} prompt="How your cards did">
-      <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto py-4">
-        <ul className="flip-grid" aria-label="Cards you sent">
-          {sent.map((card, i) => {
-            const target = all.get(card.to);
-            return (
-              target && (
-                <li
-                  key={card.to}
-                  style={{ "--delay": `${450 + i * 160}ms` } as CSSProperties}
-                >
-                  <FlipCard card={card} target={target} />
-                </li>
-              )
-            );
-          })}
-        </ul>
-      </div>
-    </GameShell>
+    <section
+      aria-labelledby={title}
+      className="flex min-h-0 flex-1 cursor-pointer flex-col items-center overflow-y-auto pt-3 pb-2"
+    >
+      <h2
+        id={title}
+        className="text-center font-display text-title leading-tight"
+      >
+        Your cards this round
+      </h2>
+      {lines.length === 0 ? (
+        <p className="mt-6 text-center text-lead text-mist">
+          You didn&rsquo;t send any cards
+        </p>
+      ) : (
+        <SentList lines={lines} className="mt-3" />
+      )}
+      <button
+        type="button"
+        onClick={onSkip}
+        className="mt-auto shrink-0 rounded-full px-4 pt-3 pb-1 text-caption font-bold text-mist underline underline-offset-4"
+      >
+        Skip to the board
+      </button>
+    </section>
   );
 }
 
-function FlipCard({ card, target }: { card: SentCard; target: Person }) {
-  const result = RESULTS[card.outcome] ?? RESULTS.pending;
+/** One line per card: the card, who it went to, and a stamp with the answer. */
+function SentList({
+  lines,
+  still = false,
+  className = "",
+}: {
+  lines: SentLine[];
+  /** Shown again from the board: no need to deal it out. */
+  still?: boolean;
+  className?: string;
+}) {
   return (
-    <div className="flip" aria-label={`${target.name}: ${result.text}`}>
-      <div className="flip-inner">
-        <div className="flip-side" aria-hidden>
-          <CardFace card={card.card} />
-        </div>
-        <div className="flip-side flip-back">
-          <Photo {...target} tilt={-2} className="w-[78%]" />
-          <p
-            className={`mt-2 flex items-center justify-center gap-1 font-display text-[max(14px,12cqi)] leading-none ${result.ink}`}
+    <ul
+      aria-label="Cards you sent"
+      className={`sent-list ${still ? "is-still" : ""} ${className}`}
+    >
+      {lines.map((line, i) => (
+        <li
+          key={line.to.id}
+          aria-label={line.label}
+          className="sent-line"
+          style={{ "--i": i } as CSSProperties}
+        >
+          <CardThumb card={line.card} className="sent-card" />
+          <div
+            className={`sent-photo ${line.gone ? "opacity-50" : ""}`}
+            aria-hidden
           >
-            {result.icon}
-            {result.text}
-          </p>
-        </div>
-      </div>
-    </div>
+            <Photo {...line.to} name="" tilt={-2} />
+          </div>
+          <div className="min-w-0 flex-1" aria-hidden>
+            <p className="sent-name truncate font-bold">{line.to.name}</p>
+            <p className="text-caption leading-tight text-mist">{line.words}</p>
+          </div>
+          <Stamp ink={line.ink} className="sent-stamp shrink-0">
+            {line.result}
+          </Stamp>
+        </li>
+      ))}
+    </ul>
   );
 }
-
-const RESULTS: Record<
-  SentCard["outcome"],
-  { text: string; ink: string; icon: ReactNode }
-> = {
-  accepted: {
-    text: "Accepted",
-    ink: "text-frost",
-    icon: <TickIcon className="w-[1.1em] shrink-0" />,
-  },
-  rejected: {
-    text: "Rejected",
-    ink: "text-lipstick",
-    icon: <CrossIcon className="w-[1.1em] shrink-0" />,
-  },
-  // "I'm out." has no answer: it is simply done.
-  applied: { text: "Done", ink: "text-paper", icon: null },
-  void: { text: "Left the game", ink: "text-mist", icon: null },
-  pending: { text: "Waiting", ink: "text-mist", icon: null },
-};
 
 // --- The board --------------------------------------------------------------------
 
-function Board({ view }: { view: RoomView }) {
+function Board({ view, lines }: { view: RoomView; lines: SentLine[] }) {
   const scroller = useRef<HTMLDivElement>(null);
   const tap = useSteadyTap(scroller);
   const [open, setOpen] = useState<Person | null>(null);
   const close = useCallback(() => setOpen(null), []);
+  const [yours, setYours] = useState(false);
+  const closeYours = useCallback(() => setYours(false), []);
   const entries = boardEntries(view);
 
   return (
-    <GameShell view={view} prompt="Talk it over">
+    <>
       <div
         ref={scroller}
         data-scroller
@@ -141,6 +199,18 @@ function Board({ view }: { view: RoomView }) {
         onPointerDownCapture={tap.onPointerDownCapture}
         className="-mx-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 pb-3 select-none @xl:-mx-6 @xl:px-6"
       >
+        {lines.length > 0 && (
+          <div className="mx-auto mb-2 flex max-w-[1700px] justify-end">
+            <button
+              type="button"
+              onClick={() => setYours(true)}
+              className="flex items-center gap-1.5 rounded-full bg-velvet py-1.5 pr-3.5 pl-2 text-caption font-bold text-paper outline-2 outline-velvet-light hover:bg-velvet-light"
+            >
+              <CardThumb card={lines[0]!.card} className="w-5" />
+              Your cards
+            </button>
+          </div>
+        )}
         <h2 className="sr-only">This round&rsquo;s changes</h2>
         <ul className="board-grid" aria-label="Board">
           {entries.map((entry) => (
@@ -156,7 +226,12 @@ function Board({ view }: { view: RoomView }) {
       </div>
       <EndDiscussion view={view} />
       {open && <PlayerDetail view={view} person={open} onClose={close} />}
-    </GameShell>
+      {yours && (
+        <Dialog wide title="Your cards this round" onClose={closeYours}>
+          <SentList lines={lines} still />
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -214,7 +289,15 @@ function BoardRow({
 }
 
 /** A meter that slides from last round's value to this round's. */
-function MovingMeter({ from, to, name }: { from: number; to: number; name: string }) {
+function MovingMeter({
+  from,
+  to,
+  name,
+}: {
+  from: number;
+  to: number;
+  name: string;
+}) {
   const [value, setValue] = useState(from);
   useEffect(() => {
     const frame = requestAnimationFrame(() =>
@@ -254,7 +337,10 @@ function EndDiscussion({ view }: { view: RoomView }) {
           </Button>
         </div>
         {ready && (
-          <p className="w-16 shrink-0 text-center leading-none" aria-live="polite">
+          <p
+            className="w-16 shrink-0 text-center leading-none"
+            aria-live="polite"
+          >
             <span className="block font-display text-title">
               {ready.ready}/{ready.needed}
             </span>
@@ -284,6 +370,7 @@ function PlayerDetail({
   return (
     <Dialog
       wide
+      scrolls={false}
       onClose={onClose}
       label={mine ? "Your meters" : `${person.name}: meters and history`}
       title={
@@ -293,13 +380,21 @@ function PlayerDetail({
         </span>
       }
     >
-      <section aria-labelledby="detail-meters">
-        <h3 id="detail-meters" className="font-bold">
-          {mine ? "Your meters with everyone" : `${person.name}'s meters with everyone`}
+      {/* Each part scrolls on its own if it must; its heading stays put. The
+          history gets the room, so all ten rounds can be read. */}
+      <section
+        aria-labelledby="detail-meters"
+        className={`flex min-h-0 flex-col ${mine ? "" : "max-h-[38dvh] shrink-0"}`}
+      >
+        <h3 id="detail-meters" className="shrink-0 font-display text-lead">
+          {mine ? "Your meters" : "Their meters"}
         </h3>
-        <ul className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+        <ul className="mt-2 grid min-h-0 gap-x-6 gap-y-1.5 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2">
           {meters.map(({ person: other, meter }) => (
-            <li key={other.id} className="grid grid-cols-[6.5rem_1fr] items-center gap-2">
+            <li
+              key={other.id}
+              className="grid grid-cols-[6.5rem_1fr] items-center gap-2"
+            >
               <span className="truncate text-caption font-bold">
                 {other.id === view.playerId ? "You" : other.name}
               </span>
@@ -309,18 +404,28 @@ function PlayerDetail({
         </ul>
       </section>
       {!mine && (
-        <section aria-labelledby="detail-history" className="mt-5">
-          <h3 id="detail-history" className="font-bold">
+        <section
+          aria-labelledby="detail-history"
+          className="mt-4 flex min-h-[9rem] flex-1 flex-col border-t-2 border-velvet-light pt-4"
+        >
+          <h3 id="detail-history" className="shrink-0 font-display text-lead">
             Your history with {person.name}
           </h3>
-          <p className="mt-1 flex items-center gap-1.5 text-caption text-marquee">
+          <p className="mt-1 flex shrink-0 items-center gap-1.5 text-caption text-marquee">
             <LockIcon className="w-3.5 shrink-0" />
             Only you can see this.
           </p>
-          <ol className="mt-2 space-y-2">
+          <ol
+            data-history
+            tabIndex={0}
+            aria-label={`Rounds with ${person.name}`}
+            className="mt-2 min-h-0 space-y-2 overflow-y-auto overscroll-contain pr-1"
+          >
             {rounds.map((round) => (
               <li key={round.round} className="bg-night/50 px-3 py-2">
-                <p className="text-caption font-bold text-mist">Round {round.round}</p>
+                <p className="text-caption font-bold text-mist">
+                  Round {round.round}
+                </p>
                 <p>{round.mine}</p>
                 <p>{round.theirs}</p>
               </li>
@@ -331,4 +436,3 @@ function PlayerDetail({
     </Dialog>
   );
 }
-

@@ -4,8 +4,19 @@ import { GAME_CONFIG } from "./config.js";
 
 const SECOND = 1000;
 
-/** How many options each part of an avatar has. Choices count from 0. */
-export const AVATAR_OPTIONS = { color: 10, hair: 5, eyes: 5, mouth: 5, facialHair: 5 } as const;
+/**
+ * How many options each part of an avatar has. Choices count from 0. `color` is
+ * the body, `backdrop` the booth's curtain behind it, and `details` the face
+ * details: facial hair, blush, freckles, tattoos and a beauty mark.
+ */
+export const AVATAR_OPTIONS = {
+  color: 10,
+  backdrop: 8,
+  hair: 10,
+  eyes: 7,
+  mouth: 7,
+  details: 9,
+} as const;
 
 export type Avatar = Record<keyof typeof AVATAR_OPTIONS, number>;
 
@@ -27,10 +38,16 @@ export const ROOM_CONFIG = {
 export interface RoomTimings {
   countdown: number;
   roleReveal: number;
+  /** "Round N" before each send phase. The send phase keeps its full length. */
+  intro: number;
   send: number;
   accept: number;
   discussion: number;
-  /** Added to the start of the discussion, for the accepted/rejected flip. */
+  /**
+   * Added to the start of the discussion, for the results screen: how each
+   * card you sent did. The discussion's own time starts after it. (Named for
+   * the short flip it replaced.)
+   */
   flip: number;
   finale: number;
   /** Messages still count this long after a displayed deadline. */
@@ -43,11 +60,12 @@ export interface RoomTimings {
 
 export const ROOM_TIMINGS: RoomTimings = {
   countdown: 5 * SECOND,
-  roleReveal: 10 * SECOND,
+  roleReveal: 15 * SECOND,
+  intro: 2.5 * SECOND,
   send: GAME_CONFIG.phaseSeconds.send * SECOND,
   accept: GAME_CONFIG.phaseSeconds.accept * SECOND,
   discussion: GAME_CONFIG.phaseSeconds.discussion * SECOND,
-  flip: 3 * SECOND,
+  flip: 6 * SECOND,
   finale: 3 * SECOND,
   grace: 500,
   hostAway: 20 * SECOND,

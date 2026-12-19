@@ -36,26 +36,71 @@ test("corrupted values are forgotten, not tripped over", () => {
   expect(storage.data.size).toBe(0);
 });
 
-test("an avatar is read only when every part is a valid choice", () => {
+test("an avatar keeps every valid part, and an invalid part becomes the first option", () => {
   expect(readAvatar(AVATAR)).toEqual(AVATAR);
-  expect(readAvatar({ ...AVATAR, hair: 99 })).toBeNull();
-  expect(readAvatar({ ...AVATAR, eyes: -1 })).toBeNull();
-  expect(readAvatar({ ...AVATAR, mouth: 1.5 })).toBeNull();
-  expect(readAvatar({ ...AVATAR, color: "1" })).toBeNull();
-  expect(readAvatar({ color: 1 })).toBeNull();
-  expect(readAvatar(null)).toBeNull();
-  expect(readAvatar([1, 2, 3])).toBeNull();
+  expect(readAvatar({ ...AVATAR, hair: 99 })).toEqual({ ...AVATAR, hair: 0 });
+  expect(readAvatar({ ...AVATAR, eyes: -1 })).toEqual({ ...AVATAR, eyes: 0 });
+  expect(readAvatar({ ...AVATAR, mouth: 1.5 })).toEqual({ ...AVATAR, mouth: 0 });
+  expect(readAvatar({ ...AVATAR, color: "1" })).toEqual({ ...AVATAR, color: 0 });
+  expect(readAvatar({ ...AVATAR, backdrop: 8 })).toEqual({ ...AVATAR, backdrop: 0 });
+  expect(readAvatar({ ...AVATAR, details: 9 })).toEqual({ ...AVATAR, details: 0 });
+  // Nothing usable at all: still a whole avatar, never a blank one.
+  const nothing = { color: 0, backdrop: 4, hair: 0, eyes: 0, mouth: 0, details: 0 };
+  expect(readAvatar(null, () => 0.5)).toEqual(nothing);
+  expect(readAvatar([1, 2, 3], () => 0.5)).toEqual(nothing);
   // Extra parts are dropped.
   expect(readAvatar({ ...AVATAR, hat: 3 })).toEqual(AVATAR);
 });
 
-test("a profile with a broken avatar is forgotten", () => {
-  const memory = createMemory(
-    fakeStorage({
-      "sidechick:profile": JSON.stringify({ name: "Ana", avatar: { hair: 1 } }),
+test("an avatar from before backdrops and face details still loads", () => {
+  const old = { color: 7, hair: 4, eyes: 4, mouth: 4 };
+  const at = (facialHair: unknown) =>
+    readAvatar({ ...old, facialHair }, () => 0.99).details;
+  // None, moustache, full beard, goatee, stubble.
+  expect([0, 1, 2, 3, 4].map(at)).toEqual([0, 3, 2, 0, 1]);
+  expect([5, -1, "beard", undefined].map(at)).toEqual([0, 0, 0, 0]);
+  // A random backdrop, and every other part as it was.
+  expect(readAvatar({ ...old, facialHair: 1 }, () => 0.99)).toEqual({
+    ...old,
+    backdrop: 7,
+    details: 3,
+  });
+  expect(readAvatar({ ...old, facialHair: 1 }, () => 0).backdrop).toBe(0);
+});
+
+test("a saved hairstyle that was removed loads as the closest one left", async () => {
+  const { AVATAR_CHOICES } = await import("../ui/Avatar");
+  // The buzz cut was 3 and the pigtails 9: their places went to the nearest
+  // new style, so an old phone's choice still draws.
+  expect(AVATAR_CHOICES.hair[readAvatar({ ...AVATAR, hair: 3 }).hair]).toBe("side part");
+  expect(AVATAR_CHOICES.hair[readAvatar({ ...AVATAR, hair: 9 }).hair]).toBe("ponytail");
+  expect(AVATAR_CHOICES.hair).not.toContain("buzz cut");
+  expect(AVATAR_CHOICES.hair).not.toContain("pigtails");
+  expect(AVATAR_CHOICES.hair).toHaveLength(10);
+});
+
+test("a saved profile with an old or broken avatar keeps its name, and the repair is kept", () => {
+  const storage = fakeStorage({
+    "sidechick:profile": JSON.stringify({
+      name: "Ana",
+      avatar: { color: 2, hair: 1, eyes: 0, mouth: 3, facialHair: 2 },
     }),
-  );
-  expect(memory.profile()).toBeNull();
+  });
+  const memory = createMemory(storage);
+  const first = memory.profile();
+  expect(first).toMatchObject({
+    name: "Ana",
+    avatar: { color: 2, hair: 1, eyes: 0, mouth: 3, details: 2 },
+  });
+  // The same random backdrop next time.
+  expect(createMemory(storage).profile()).toEqual(first);
+  expect(
+    createMemory(
+      fakeStorage({
+        "sidechick:profile": JSON.stringify({ name: "Ana", avatar: { hair: 99 } }),
+      }),
+    ).profile()?.avatar.hair,
+  ).toBe(0);
 });
 
 test("missing storage falls back to forgetting on reload", () => {

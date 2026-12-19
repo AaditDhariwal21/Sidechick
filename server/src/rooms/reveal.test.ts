@@ -63,6 +63,51 @@ describe("the reveal", () => {
     expect(step(h, guest)).toBe(target);
   });
 
+  test("tells every phone when the current section started, so all play it in sync", () => {
+    const { h, ids, room, guest, seats, next } = revealing();
+    const startOf = (id: string) => h.view(id).sectionStartedAt;
+    const began = h.clock.now();
+    expect(ids.map(startOf)).toEqual(ids.map(() => began));
+    h.clock.advance(7000);
+    expect(startOf(guest)).toBe(began);
+    for (const from of [1, 2, 3, 4]) {
+      h.clock.advance(1234);
+      next(from);
+      expect(ids.map(startOf)).toEqual(ids.map(() => h.clock.now()));
+    }
+    // A phone that returns is told the same time, not when it came back.
+    const shown = h.clock.now();
+    room.disconnect(guest);
+    h.clock.advance(3000);
+    room.rejoin(at(seats, 1).token);
+    room.connect(guest);
+    expect(startOf(guest)).toBe(shown);
+  });
+
+  test("tells no time before the reveal, and a refused Next changes nothing", () => {
+    const h = new Harness();
+    const { ids } = h.game();
+    h.until(at(ids, 0), "finale");
+    expect(h.view(at(ids, 0)).sectionStartedAt).toBeNull();
+
+    const shown = revealing();
+    const began = shown.h.clock.now();
+    shown.h.clock.advance(500);
+    expect(shown.next(2)).toBe("stale_step");
+    expect(shown.next(1, shown.guest)).toBe("host_only");
+    expect(shown.h.view(shown.host).sectionStartedAt).toBe(began);
+  });
+
+  test("End game starts its roles section at once, for every phone", () => {
+    const h = new Harness();
+    const { room, ids } = h.game();
+    h.until(at(ids, 0), "send");
+    h.clock.advance(1000);
+    expect(room.endGame(at(ids, 0))).toBeNull();
+    for (const id of ids)
+      expect(h.view(id)).toMatchObject({ stage: "endedEarly", sectionStartedAt: h.clock.now() });
+  });
+
   test("a phone that drops in the finale comes back to the finale", () => {
     const h = new Harness();
     const { room, ids } = h.game();

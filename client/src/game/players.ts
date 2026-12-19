@@ -15,7 +15,7 @@ export interface Person {
   away: boolean;
 }
 
-const NOBODY: Avatar = { color: 0, hair: 0, eyes: 0, mouth: 0, facialHair: 0 };
+const NOBODY: Avatar = { color: 0, backdrop: 0, hair: 0, eyes: 0, mouth: 0, details: 0 };
 
 /** Everyone who started the game, by id, with their look and connection. */
 export function people(view: RoomView): Map<PlayerId, Person> {

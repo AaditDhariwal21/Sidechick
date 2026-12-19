@@ -78,7 +78,7 @@ async function main(): Promise<void> {
   const server = await TestServer.open({ timings: QUICK, botsEnabled: true });
   try {
     const phone = await server.phone();
-    const avatar = { color: 0, hair: 0, eyes: 0, mouth: 0, facialHair: 0 };
+    const avatar = { color: 0, backdrop: 0, hair: 0, eyes: 0, mouth: 0, details: 0 };
     const { code } = await phone.sit("room:create", { name: "Demo", avatar });
     await phone.act("lobby:addBots", { count: BOTS });
     console.log(`Room ${code} at ${server.url}: 1 phone and ${BOTS} bots`);

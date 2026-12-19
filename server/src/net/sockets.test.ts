@@ -106,7 +106,13 @@ describe("bad messages", () => {
     ["text", "room:join", ["hello"]],
     ["a missing avatar", "room:create", [{ name: "Ann" }]],
     ["an avatar color that does not exist", "room:create", [{ name: "Ann", avatar: { ...AVATAR, color: 10 } }]],
-    ["a hair style that does not exist", "room:create", [{ name: "Ann", avatar: { ...AVATAR, hair: 5 } }]],
+    ["a hair style that does not exist", "room:create", [{ name: "Ann", avatar: { ...AVATAR, hair: 10 } }]],
+    ["a backdrop that does not exist", "room:create", [{ name: "Ann", avatar: { ...AVATAR, backdrop: 8 } }]],
+    ["eyes that do not exist", "room:create", [{ name: "Ann", avatar: { ...AVATAR, eyes: 7 } }]],
+    ["a mouth that does not exist", "room:create", [{ name: "Ann", avatar: { ...AVATAR, mouth: 7 } }]],
+    ["a face detail that does not exist", "room:create", [{ name: "Ann", avatar: { ...AVATAR, details: 9 } }]],
+    ["a negative choice", "room:create", [{ name: "Ann", avatar: { ...AVATAR, details: -1 } }]],
+    ["the old avatar format", "room:create", [{ name: "Ann", avatar: { color: 0, hair: 0, eyes: 0, mouth: 0, facialHair: 0 } }]],
     ["a fractional choice", "room:create", [{ name: "Ann", avatar: { ...AVATAR, eyes: 1.5 } }]],
     ["a name that is not text", "room:create", [{ name: 7, avatar: AVATAR }]],
     ["an unknown field", "room:create", [{ name: "Ann", avatar: AVATAR, admin: true }]],
@@ -117,6 +123,14 @@ describe("bad messages", () => {
   ])("%s is refused", async (_label, name, args) => {
     const phone = await server.phone();
     expect(await phone.askRaw(name, ...args)).toEqual(refused("invalid_message"));
+  });
+
+  test("the last option of every avatar part is accepted", async () => {
+    const phone = await server.phone();
+    const avatar = { color: 9, backdrop: 7, hair: 9, eyes: 6, mouth: 6, details: 8 };
+    const seat = await phone.sit("room:create", { name: "Ann", avatar });
+    expect(seat.code).toHaveLength(4);
+    expect(phone.view.players[0]?.avatar).toEqual(avatar);
   });
 
   test("do not disturb the room or the sender's seat", async () => {

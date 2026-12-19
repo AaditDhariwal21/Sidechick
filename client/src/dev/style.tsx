@@ -2,13 +2,21 @@
 // `vite build` does not know about, so none of it is in production.
 // ?screen=home, game or cork opens one sample screen at full size. The game's
 // sample options are in the address too, such as &players=10&hand=3&links=6.
+// ?screen=reveal plays the real reveal from sample outcomes: see revealLab.tsx.
 
-import { GAME_CONFIG, type Role } from "@sidechick/shared";
-import { StrictMode, useState, type ReactNode } from "react";
+import {
+  AVATAR_OPTIONS,
+  GAME_CONFIG,
+  type Avatar as AvatarChoice,
+  type Role,
+} from "@sidechick/shared";
+import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "../styles.css";
 import "./dev.css";
 import { Button } from "../ui/Button";
+import { AVATAR_CHOICES, Avatar, look, tooAlike } from "../ui/Avatar";
+import { checkAvatarParts, MARGIN, type CheckResult } from "./avatarCheck";
 import { ActivityCard, SpecialCard } from "../ui/Card";
 import { RoleIcon } from "../ui/icons";
 import { Logo } from "../ui/Logo";
@@ -26,6 +34,7 @@ import {
   PEOPLE,
   type GameOptions,
 } from "./samples";
+import { RevealLab } from "./revealLab";
 
 const ROLES: Role[] = ["committed", "sidechick", "heartbreaker"];
 
@@ -164,6 +173,174 @@ function Controls({
 
 // --- The page ----------------------------------------------------------------------
 
+/** Each face detail with every hair, eyes and mouth, others plain. */
+const CHECK_COLUMNS: [string, Partial<AvatarChoice>][] = [
+  ...AVATAR_CHOICES.hair.map((name, hair): [string, Partial<AvatarChoice>] => [name, { hair }]),
+  ...AVATAR_CHOICES.eyes.map((name, eyes): [string, Partial<AvatarChoice>] => [name, { eyes }]),
+  ...AVATAR_CHOICES.mouth.map((name, mouth): [string, Partial<AvatarChoice>] => [name, { mouth }]),
+];
+
+function AvatarCheck() {
+  const [result, setResult] = useState<CheckResult | null>(null);
+  useEffect(() => {
+    void checkAvatarParts().then(setResult);
+  }, []);
+  const verdict = !result ? "running" : result.problems.length ? "fail" : "pass";
+  return (
+    <section className="space-y-5 px-5 pb-12">
+      <h2 className="text-center font-display text-title">Avatar check</h2>
+      <p data-avatar-check={verdict} className="mx-auto max-w-md text-center">
+        {!result
+          ? "Checking every face detail…"
+          : result.problems.length === 0
+            ? `All clear: every face detail sits inside the face, ${MARGIN} from its edge, and touches no hair, eyes or eyewear in ${result.pairs} pairs; skin details touch no mouth.`
+            : `${result.problems.length} problems:`}
+      </p>
+      {result && result.problems.length > 0 && (
+        <ul className="mx-auto max-w-md list-disc pl-5 text-lipstick">
+          {result.problems.map((problem) => (
+            <li key={problem}>{problem}</li>
+          ))}
+        </ul>
+      )}
+      {[96, 40].map((size) => (
+        <div key={size} className="space-y-2">
+          <h3 className="text-center text-lead font-bold">At {size} px</h3>
+          <div className="overflow-x-auto pb-2">
+            <table className="mx-auto border-separate border-spacing-1">
+              {size > 40 && (
+                <thead>
+                  <tr>
+                    <th />
+                    {CHECK_COLUMNS.map(([name]) => (
+                      <th key={name} className="align-bottom text-caption font-bold text-mist">
+                        {name}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+              )}
+              <tbody>
+                {AVATAR_CHOICES.details.slice(1).map((detail, i) => (
+                  <tr key={detail}>
+                    <th className="pr-2 text-right text-caption font-bold whitespace-nowrap">
+                      {detail}
+                    </th>
+                    {CHECK_COLUMNS.map(([name, part]) => (
+                      <td key={name} title={`${detail}, ${name}`}>
+                        <div style={{ width: size }}>
+                          <Avatar
+                            look={{ ...PLAIN, ...part, details: i + 1 }}
+                            className="block w-full rounded-[3px]"
+                          />
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+type Part = keyof AvatarChoice;
+const PART_NAMES: [Part, string][] = [
+  ["color", "Color"],
+  ["backdrop", "Backdrop"],
+  ["hair", "Hair"],
+  ["eyes", "Eyes"],
+  ["mouth", "Mouth"],
+  ["details", "Face details"],
+];
+
+/** Plain enough that each option shows on its own. */
+const PLAIN: AvatarChoice = look(0, 3, 0, 0);
+const option = (part: Part, name: string) =>
+  AVATAR_CHOICES[part].indexOf(name);
+
+/** A row of small photos, each with its own caption. */
+function Prints({ looks }: { looks: [string, AvatarChoice][] }) {
+  return (
+    <div className="grid grid-cols-4 gap-x-2 gap-y-3">
+      {looks.map(([name, avatar]) => (
+        <Photo key={name} name={name} avatar={avatar} className="w-full" />
+      ))}
+    </div>
+  );
+}
+
+function AvatarOptions() {
+  const eyewear = ["sunglasses", "round glasses", "eye patch"];
+  const alike: [string, AvatarChoice][] = [];
+  for (let color = 0; color < AVATAR_OPTIONS.color; color++)
+    for (let backdrop = 0; backdrop < AVATAR_OPTIONS.backdrop; backdrop++)
+      if (tooAlike(color, backdrop))
+        alike.push([
+          `${AVATAR_CHOICES.color[color]}/${AVATAR_CHOICES.backdrop[backdrop]}`,
+          { ...look(color, 0, 0, 0), backdrop },
+        ]);
+  return (
+    <Section title="Avatar options">
+      {PART_NAMES.map(([part, label]) => (
+        <div key={part} className="space-y-2">
+          <h3 className="text-lead font-bold">{label}</h3>
+          <Prints
+            looks={AVATAR_CHOICES[part].map((name, i) => [
+              name,
+              { ...PLAIN, [part]: i },
+            ])}
+          />
+        </div>
+      ))}
+      {["cap", "top bun"].map((hair) => (
+        <div key={hair} className="space-y-2">
+          <h3 className="text-lead font-bold first-letter:uppercase">
+            {hair} with eyewear
+          </h3>
+          <Prints
+            looks={eyewear.map((eyes): [string, AvatarChoice] => [
+              eyes,
+              { ...PLAIN, hair: option("hair", hair), eyes: option("eyes", eyes) },
+            ])}
+          />
+        </div>
+      ))}
+      <div className="space-y-2">
+        <h3 className="text-lead font-bold">Face details with sunglasses</h3>
+        <Prints
+          looks={["heart tattoo", "star tattoo", "freckles", "beauty mark"].map(
+            (details): [string, AvatarChoice] => [
+              details,
+              {
+                ...PLAIN,
+                eyes: option("eyes", "sunglasses"),
+                details: option("details", details),
+              },
+            ],
+          )}
+        />
+      </div>
+      <div className="space-y-2">
+        <h3 className="text-lead font-bold">Body too like its backdrop</h3>
+        <Prints looks={alike} />
+        <Note>
+          These get a thicker outline. The player's choice is never changed.
+        </Note>
+      </div>
+      <div className="flex items-end gap-3">
+        {AVATAR_CHOICES.hair.map((name, i) => (
+          <Photo key={name} name="" avatar={{ ...PLAIN, hair: i }} className="w-10" />
+        ))}
+      </div>
+      <Note>The smallest size in a full room: 40 px.</Note>
+    </Section>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-5">
@@ -245,6 +422,8 @@ function Components() {
           characters at 12 px.
         </Note>
       </Section>
+
+      <AvatarOptions />
 
       <Section title="Role icons">
         <div className="grid grid-cols-3 gap-3">
@@ -416,6 +595,7 @@ function StylePage() {
         <OpenLinks />
       </div>
       <Components />
+      <AvatarCheck />
       <div className="px-5 pb-12">
         <Logos />
       </div>
@@ -477,6 +657,7 @@ function FullScreen({ screen }: { screen: string }) {
 
 function Page() {
   const screen = new URLSearchParams(location.search).get("screen");
+  if (screen === "reveal") return <RevealLab />;
   if (screen === "home" || screen === "game" || screen === "cork") {
     return (
       <div className="h-dvh">

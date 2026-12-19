@@ -55,7 +55,7 @@ const LIST_TOP = 4;
 /** The strip above the grid that threads run along. It never scrolls. */
 const CHANNEL = 16;
 
-/** Everyone else, each with your meter above their print. Only this part scrolls. */
+/** Everyone else, each with your meter on their print. Only this part scrolls. */
 export function PlayerGrid({
   players,
   threads,
@@ -152,11 +152,10 @@ export function PlayerGrid({
                 onClick={pick(player.id)}
                 className="player-tile relative block w-full text-left transition-opacity duration-150 disabled:opacity-40"
               >
-                <Meter value={player.meter} name={player.name} />
                 <Photo
                   {...player}
+                  meter={<Meter value={player.meter} name={player.name} />}
                   tilt={TILTS[i % TILTS.length]}
-                  className="mt-1.5"
                 />
                 {player.away && <AwayTag />}
               </button>

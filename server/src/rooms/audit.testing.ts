@@ -2,7 +2,7 @@
 
 import type { RoomView } from "@sidechick/shared";
 
-const ROOM_KEYS = ["botsAllowed", "code", "countdownStopped", "endedEarly", "game", "hostId", "playerId", "players", "ready", "serverNow", "stage", "timing", "waitingForHost"];
+const ROOM_KEYS = ["botsAllowed", "code", "countdownStopped", "endedEarly", "game", "hostId", "playerId", "players", "ready", "sectionStartedAt", "serverNow", "stage", "timing", "waitingForHost"];
 const PLAYER_KEYS = ["avatar", "connected", "id", "isBot", "name"];
 const GAME_KEYS = ["board", "composition", "history", "inbox", "meters", "phase", "playerId", "players", "reveal", "round", "self"];
 const SELF_KEYS = ["favorites", "hand", "links", "partnerLeft", "role", "used", "victimProgress"];
@@ -30,6 +30,8 @@ export function auditView(view: RoomView): string[] {
   check((game === null) === noGame, "the game view is present or missing at the wrong time");
   check((endedEarly === null) === (view.stage !== "endedEarly"), "roles are present or missing at the wrong time");
   if (endedEarly) check(keys(endedEarly) === "leftPlayerIds,roles", "more than roles after End game");
+  const showing = view.stage === "reveal" || view.stage === "endedEarly";
+  check((view.sectionStartedAt !== null) === showing, "a section start time outside the results");
   if (!game) {
     check(!SECRET_WORD.test(JSON.stringify(room)), "a role is named before the role reveal");
     return problems;

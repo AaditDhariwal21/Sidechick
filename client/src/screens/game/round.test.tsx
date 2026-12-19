@@ -290,7 +290,9 @@ test("a player's detail: public meters, then private history marked as yours alo
   show(discussion());
   fireEvent.click(screen.getByRole("button", { name: /^Ben: open/ }));
   const dialog = screen.getByRole("dialog");
-  expect(dialog.textContent).toContain("Ben's meters with everyone");
+  // Two sections, each with its heading.
+  expect(screen.getByRole("heading", { name: "Their meters" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Your history with Ben" })).toBeTruthy();
   expect(dialog.textContent).toContain("Only you can see this.");
   const text = dialog.textContent ?? "";
   // Newest round first, two lines a round, no amounts.
@@ -308,18 +310,118 @@ test("your own row shows only your public meters", () => {
   show(discussion());
   fireEvent.click(screen.getByRole("button", { name: /^Ana \(you\)/ }));
   const dialog = screen.getByRole("dialog");
-  expect(dialog.textContent).toContain("Your meters with everyone");
+  expect(screen.getByRole("heading", { name: "Your meters" })).toBeTruthy();
   expect(dialog.textContent).not.toContain("history");
 });
 
-test("the flip: each card you sent, with its result, before the board", () => {
-  show(
-    discussion({
-      timing: { startedAt: 0, endsAt: Date.now() + 30_000, flipEndsAt: Date.now() + 3000 },
-    }),
+// --- Your cards this round ---------------------------------------------------------
+
+/** The discussion while its results screen shows. Ana sent four cards in round 4. */
+const results = (change: (g: PlayerView) => void = () => {}) =>
+  room(
+    "discussion",
+    (g) => {
+      resolved(g);
+      g.players[3]!.active = false;
+      g.history.push(
+        { round: 4, from: "p1", to: "p3", card: { kind: "breakup" }, outcome: "applied" },
+        { round: 4, from: "p1", to: "p4", card: { kind: "activity", activity: "movies" }, outcome: "void" },
+        { round: 4, from: "p1", to: "p5", card: { kind: "activity", activity: "art" }, outcome: "rejected" },
+        // Last round's: not this round's results.
+        { round: 3, from: "p1", to: "p6", card: { kind: "activity", activity: "food" }, outcome: "accepted" },
+      );
+      change(g);
+    },
+    {
+      ready: { ready: 4, needed: 6, you: false },
+      timing: { startedAt: 0, endsAt: Date.now() + 66_000, flipEndsAt: Date.now() + 6000 },
+    },
   );
-  expect(screen.getByText("How your cards did")).toBeTruthy();
-  expect(screen.getByLabelText("Ben: Accepted")).toBeTruthy();
+
+test("after the accept phase: each card you sent, who it went to, and its stamp", () => {
+  show(results());
+  expect(screen.getByRole("heading", { name: "Your cards this round" })).toBeTruthy();
+  const list = screen.getByRole("list", { name: "Cards you sent" });
+  expect(within(list).getAllByRole("listitem").map((line) => line.getAttribute("aria-label"))).toEqual([
+    "You and me? to Ben: accepted",
+    "I'm out. to Cy: the link is over",
+    "Movie night? to Di: they left the game",
+    "Paint night? to Ed: rejected",
+  ]);
+  expect(list.textContent).toContain("Accepted");
+  expect(list.textContent).toContain("Link over");
+  expect(list.textContent).toContain("Left");
+  expect(list.textContent).toContain("Rejected");
+  // Nothing about the cards sent to you: Ben's "Dinner out?" is not here.
+  expect(document.body.textContent).not.toContain("Dinner out?");
+  expect(document.body.textContent).not.toContain("Flo");
+  // The discussion's timer waits: it shows its full time.
+  expect(screen.getByRole("timer").textContent).toBe("1:00");
+});
+
+test("a tap anywhere, or Escape, goes to the board on this phone only", () => {
+  const wire = fakeWire();
+  show(results(), wire);
+  fireEvent.click(screen.getByRole("heading", { name: "Your cards this round" }));
+  expect(screen.getByRole("button", { name: "End discussion" })).toBeTruthy();
+  expect(wire.asked).toEqual([]);
+
+  cleanup();
+  show(results());
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.getByRole("button", { name: "End discussion" })).toBeTruthy();
+});
+
+test("the menu and role icon still work there, without skipping", () => {
+  show(results());
+  fireEvent.click(screen.getByRole("button", { name: "Your role" }));
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Your cards this round" })).toBeTruthy();
+});
+
+test("a menu or panel opened there stays open when the board takes over", () => {
+  vi.useFakeTimers({ now: Date.now() });
+  try {
+    show(results());
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(6000));
+    expect(screen.getByRole("button", { name: "End discussion" })).toBeTruthy();
+    expect(screen.getByRole("menu")).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("with nothing sent: a short message, then the board", () => {
+  vi.useFakeTimers({ now: Date.now() });
+  try {
+    show(results((g) => (g.history = g.history.filter((c) => c.from !== "p1"))));
+    expect(screen.getByText("You didn’t send any cards")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Cards you sent" })).toBeNull();
+    act(() => vi.advanceTimersByTime(2000));
+    expect(screen.getByRole("button", { name: "End discussion" })).toBeTruthy();
+    // And no "Your cards" on the board.
+    expect(screen.queryByRole("button", { name: "Your cards" })).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("the board's Your cards opens this round's list again, closed by Escape or a tap outside", () => {
+  show(results((g) => g.history.splice(3)));
+  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: "Your cards" }));
+  const dialog = screen.getByRole("dialog", { name: "Your cards this round" });
+  expect(within(dialog).getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual([
+    "You and me? to Ben: accepted",
+  ]);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Your cards" }));
+  fireEvent.click(screen.getByRole("dialog").parentElement!);
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 // --- Leaving and the host -----------------------------------------------------------
@@ -369,6 +471,8 @@ test("End game: roles and true pairs, no winners, then Play again or Leave", () 
   show(
     sampleView({
       stage: "endedEarly",
+      // Long enough ago that every role is up.
+      sectionStartedAt: Date.now() - 60_000,
       endedEarly: {
         leftPlayerIds: ["p2"],
         roles: { truePairs: [["p1", "p2"]], sidechicks: ["p3"], heartbreakers: ["p4"] },
@@ -383,9 +487,38 @@ test("End game: roles and true pairs, no winners, then Play again or Leave", () 
     }),
   );
   const text = document.body.textContent ?? "";
-  expect(text).toContain("True pair: Ana and Ben (left the game)");
-  expect(text).toContain("Sidechick: Cy");
+  // The true pair, with Ben marked as gone; each hostile role under its print.
+  expect(screen.getByText("Ana ♥ Ben")).toBeTruthy();
+  expect(document.querySelector('[data-print="p2"]')?.textContent).toContain("left the game");
+  expect(document.querySelector('[data-print="p1"]')?.textContent).not.toContain("left the game");
+  const roleOf = (id: string) =>
+    document.querySelector(`[data-print="${id}"]`)?.parentElement?.querySelector("[data-role-label]")?.textContent;
+  expect(roleOf("p3")).toBe("Sidechick");
+  expect(roleOf("p4")).toBe("Heartbreaker");
+  expect(text).toContain("The host ended the game, so nobody wins.");
   expect(text).not.toMatch(/Win|Lose/);
   expect(screen.getByRole("button", { name: "Play again" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Leave" })).toBeTruthy();
+});
+
+test("End game: Play again and Leave come once the roles are all up", () => {
+  vi.useFakeTimers({ now: Date.now() });
+  try {
+    show(
+      sampleView({
+        stage: "endedEarly",
+        sectionStartedAt: Date.now(),
+        endedEarly: {
+          leftPlayerIds: [],
+          roles: { truePairs: [["p1", "p2"]], sidechicks: ["p3"], heartbreakers: ["p4"] },
+        },
+      }),
+    );
+    expect(screen.queryByRole("button", { name: "Play again" })).toBeNull();
+    // The lights, then three reveals of two seconds.
+    act(() => vi.advanceTimersByTime(2200 + 3 * 2000 + 50));
+    expect(screen.getByRole("button", { name: "Play again" })).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });

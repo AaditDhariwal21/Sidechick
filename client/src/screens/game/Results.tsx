@@ -1,18 +1,16 @@
 // Your own result, after the reveal's last step: Win or Lose over your print,
-// your role and why. Then the final meters and links, Play again and Leave.
+// your role and why. Then the full final map, Play again and Leave.
 
 import type { RoomView } from "@sidechick/shared";
 import { useCallback, useState } from "react";
 import { people } from "../../game/players";
-import { listNames, verdictReason } from "../../game/results";
-import { Button } from "../../ui/Button";
-import { Dialog } from "../../ui/Dialog";
+import { verdictReason } from "../../game/results";
 import { RoleIcon } from "../../ui/icons";
-import { Meter } from "../../ui/Meter";
 import { Photo } from "../../ui/Photo";
 import { objective, ROLE_NAMES } from "../../ui/roles";
 import { VerdictStamp } from "../../ui/Stamp";
 import { AfterGame } from "./Ended";
+import { FinalMap } from "./reveal/FinalMap";
 
 export function Results({ view }: { view: RoomView }) {
   const [mapOpen, setMapOpen] = useState(false);
@@ -85,56 +83,8 @@ export function Results({ view }: { view: RoomView }) {
         </div>
       </div>
       {mapOpen && (
-        <FinalMap view={view} name={name} onClose={closeMap} />
+        <FinalMap view={view} onClose={closeMap} />
       )}
     </section>
-  );
-}
-
-/** Plain for now: every link at the end, then every meter, highest first. */
-function FinalMap({
-  view,
-  name,
-  onClose,
-}: {
-  view: RoomView;
-  name(id: string): string;
-  onClose(): void;
-}) {
-  const map = view.game?.reveal?.personal?.finalMap;
-  if (!map) return null;
-  const meters = [...map.meters].sort(
-    (x, y) =>
-      y.meter - x.meter ||
-      name(x.players[0]).localeCompare(name(y.players[0]), "en"),
-  );
-  return (
-    <Dialog title="How it ended" wide onClose={onClose}>
-      <h2 className="font-bold">Links at the end</h2>
-      {map.links.length === 0 ? (
-        <p className="mt-1 text-mist">Nobody was linked.</p>
-      ) : (
-        <ul className="mt-1 space-y-0.5">
-          {map.links.map(([a, b]) => (
-            <li key={`${a}-${b}`}>{listNames([name(a), name(b)])}</li>
-          ))}
-        </ul>
-      )}
-      <h2 className="mt-5 font-bold">Meters</h2>
-      <ul className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-        {meters.map(({ players: [a, b], meter }) => (
-          <li
-            key={`${a}-${b}`}
-            className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2"
-          >
-            <span className="truncate text-caption font-bold">
-              {name(a)} and {name(b)}
-            </span>
-            <Meter value={meter} name={`${name(a)} and ${name(b)}`} />
-          </li>
-        ))}
-      </ul>
-      {meters.length === 0 && <p className="mt-1 text-mist">Every meter ended at 0.</p>}
-    </Dialog>
   );
 }

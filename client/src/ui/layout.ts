@@ -3,7 +3,10 @@
 
 /** A print is this many times as tall as it is wide: border, picture and name. */
 export const PHOTO_RATIO = 1.19;
-/** The meter row above a print, and the space between them. */
+/**
+ * The meter row's height, inside the print's paper frame under the name. A
+ * tile is this much taller than its print would be.
+ */
 export const METER = 22;
 const GAP = { x: 10, y: 14 };
 /** Phone-sized grids switch from 3 to 4 columns at this width. */

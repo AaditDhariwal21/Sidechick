@@ -12,6 +12,7 @@ export function Dialog({
   children,
   wide = false,
   label,
+  scrolls = true,
 }: {
   title: ReactNode;
   onClose(): void;
@@ -20,6 +21,11 @@ export function Dialog({
   wide?: boolean;
   /** Read out instead of the title, when the title is not plain words. */
   label?: string;
+  /**
+   * False when the content scrolls its own parts, so their headings stay put.
+   * The content then gets the dialog's height as a column to share.
+   */
+  scrolls?: boolean;
 }) {
   const close = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -38,7 +44,8 @@ export function Dialog({
 
   return createPortal(
     <div
-      className="safe-pad fixed inset-0 z-[70] grid place-items-center bg-shade/75 [--pad-x:12px] [--pad-y:12px]"
+      // One row the screen's height, so the flyer can never be taller.
+      className="safe-pad fixed inset-0 z-[70] grid grid-rows-[minmax(0,1fr)] place-items-center bg-shade/75 [--pad-x:12px] [--pad-y:12px]"
       onClick={onClose}
     >
       <div
@@ -55,7 +62,9 @@ export function Dialog({
               {title}
             </h2>
           </div>
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-3 pb-5">
+          <div
+            className={`min-h-0 px-5 pt-3 pb-5 ${scrolls ? "overflow-y-auto overscroll-contain" : "flex flex-col"}`}
+          >
             {children}
           </div>
         </div>

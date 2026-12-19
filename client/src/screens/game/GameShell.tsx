@@ -2,7 +2,7 @@
 // and your role icon. Each phase draws its own shell, so moving to the next
 // phase closes the role panel and the menu.
 
-import type { Avatar, RoomView } from "@sidechick/shared";
+import { GAME_CONFIG, type Avatar, type RoomView } from "@sidechick/shared";
 import {
   createContext,
   useCallback,
@@ -32,6 +32,11 @@ export function useRoundTimer(view: RoomView): { seconds: number; of: number } {
   const offset = useGame((state) => state.offset);
   const now = useNow(view.timing !== null);
   const timing = view.timing;
+  // During the round intro the send phase has not started: its full time shows.
+  if (view.stage === "intro") {
+    const of = GAME_CONFIG.phaseSeconds.send;
+    return { seconds: of, of };
+  }
   if (!timing) return { seconds: 0, of: 1 };
   // The discussion's timer counts the talking, not the results flip before it.
   const start = timing.flipEndsAt ?? timing.startedAt;
@@ -45,6 +50,8 @@ export function GameShell({
   urgent,
   you,
   pinRef,
+  titleRef,
+  titleHidden,
   children,
   className = "",
 }: {
@@ -53,9 +60,12 @@ export function GameShell({
   urgent?: boolean;
   you?: { avatar: Avatar };
   pinRef?: Ref<SVGSVGElement>;
+  titleRef?: Ref<HTMLParagraphElement>;
+  titleHidden?: boolean;
   children: ReactNode;
   className?: string;
 }) {
+  const intro = view.stage === "intro";
   const session = useSession();
   const notices = useNotices();
   const [roleOpen, setRoleOpen] = useState(false);
@@ -71,7 +81,8 @@ export function GameShell({
 
   return (
     // The screen is laid out by its own size, not the window's.
-    <div className="@container h-full">
+    // Nothing can be used during the round intro.
+    <div className="@container h-full" inert={intro}>
       <div
         className={`relative flex h-full flex-col overflow-clip bg-night px-3 pt-[max(12px,env(safe-area-inset-top))] @xl:px-6 @xl:pt-5 ${className}`}
       >
@@ -82,6 +93,9 @@ export function GameShell({
             urgent={urgent}
             seconds={seconds}
             of={of}
+            hurry={view.stage === "send" || view.stage === "accept"}
+            titleRef={titleRef}
+            titleHidden={titleHidden}
             role={game.self.role}
             onRole={() => setRoleOpen(true)}
             you={you}

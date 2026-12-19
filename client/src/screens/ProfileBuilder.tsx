@@ -17,20 +17,23 @@ type Part = keyof Avatar;
 
 const PARTS: [Part, string][] = [
   ["color", "Color"],
+  ["backdrop", "Backdrop"],
   ["hair", "Hair"],
   ["eyes", "Eyes"],
   ["mouth", "Mouth"],
-  ["facialHair", "Facial hair"],
+  ["details", "Face details"],
 ];
 
+/** A new player starts with a random look, backdrop included. */
 export function randomAvatar(random = Math.random): Avatar {
   const pick = (part: Part) => Math.floor(random() * AVATAR_OPTIONS[part]);
   return {
     color: pick("color"),
+    backdrop: pick("backdrop"),
     hair: pick("hair"),
     eyes: pick("eyes"),
     mouth: pick("mouth"),
-    facialHair: pick("facialHair"),
+    details: pick("details"),
   };
 }
 
@@ -104,7 +107,6 @@ export function ProfileBuilder({
                 at={avatar[part]}
                 of={AVATAR_OPTIONS[part]}
                 onStep={(by) => step(part, by)}
-                wide={part === "color"}
               />
             ))}
           </div>
@@ -145,20 +147,18 @@ function Selector({
   at,
   of,
   onStep,
-  wide,
 }: {
   label: string;
   choice: string;
   at: number;
   of: number;
   onStep(by: 1 | -1): void;
-  wide?: boolean;
 }) {
   return (
     <div
       role="group"
       aria-label={label}
-      className={`flex items-center justify-between gap-1 rounded-print bg-velvet p-1 ${wide ? "col-span-2" : ""}`}
+      className="flex items-center justify-between gap-1 rounded-print bg-velvet p-1"
     >
       <Arrow
         label={`Previous ${label.toLowerCase()}`}

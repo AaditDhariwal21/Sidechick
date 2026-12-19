@@ -2,15 +2,9 @@ import type { Avatar } from "@sidechick/shared";
 import { useGame, useSession } from "../state/context";
 import { Button } from "../ui/Button";
 import { Logo } from "../ui/Logo";
+import { look } from "../ui/Avatar";
 import { Photo } from "../ui/Photo";
 
-const look = (
-  color: number,
-  hair: number,
-  eyes: number,
-  mouth: number,
-  facialHair = 0,
-): Avatar => ({ color, hair, eyes, mouth, facialHair });
 
 /** A couple in the booth, and someone who has noticed. */
 const BOOTH: { avatar: Avatar; tilt: number; className: string }[] = [

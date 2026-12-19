@@ -1,5 +1,5 @@
 import type { RevealView, RoomView, Verdict } from "@sidechick/shared";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { GameProvider } from "../../state/context";
 import { createSession } from "../../state/session";
@@ -97,20 +97,27 @@ test("no verdict: no stamp at all", () => {
   expect(screen.queryByText("Lose")).toBeNull();
 });
 
-test("before the last step, the plain steps stay, with no stamp", () => {
+test("before the last step, the reveal board stays, with no stamp of your own", () => {
   show(4, WON, { hostId: "p1" });
-  expect(screen.getByText("Step 4 of 5")).toBeTruthy();
+  expect(document.querySelector("[data-section]")?.getAttribute("data-section")).toBe("4");
   expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
   expect(screen.queryByText("Win")).toBeNull();
+  expect(screen.queryByText("You were", { exact: true })).toBeNull();
 });
 
 test("the final meters and links open on request", () => {
   show(5, WON);
   fireEvent.click(screen.getByRole("button", { name: "See the final meters and links" }));
-  const dialog = screen.getByRole("dialog");
-  expect(dialog.textContent).toContain("Links at the end");
-  expect(dialog.textContent).toContain("Ana and Ben");
-  expect(dialog.textContent).toContain("Cy and Ed");
+  const dialog = screen.getByRole("dialog", { name: "How it ended" });
+  // Every link at the end has its thread: only Ana and Ben here.
+  expect([...dialog.querySelectorAll("[data-map-link]")].map((l) => l.getAttribute("data-map-link"))).toEqual([
+    "p1-p2",
+  ]);
+  // Each player's final meters, on request.
+  fireEvent.click(screen.getByRole("button", { name: "Ana, Committed" }));
+  expect(within(dialog).getByRole("meter", { name: "Meter with Ana and Ben" }).getAttribute("aria-valuenow")).toBe("80");
+  fireEvent.click(screen.getByRole("button", { name: "Cy, Committed" }));
+  expect(within(dialog).getByRole("meter", { name: "Meter with Cy and Ed" }).getAttribute("aria-valuenow")).toBe("50");
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
 });

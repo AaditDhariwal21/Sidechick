@@ -267,8 +267,8 @@ test("each player sees only their own role, then refreshing mid-game returns the
   const roles = await Promise.all(pages.map(revealedRole));
   for (const [i, page] of pages.entries()) {
     // The same role in the panel as in the reveal.
-    await expect(page.getByText("Round 1", { exact: true })).toBeVisible({
-      timeout: 15_000,
+    await expect(page.locator("header").getByText("Round 1", { exact: true })).toBeVisible({
+      timeout: 25_000,
     });
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: "Your role" }).click();
@@ -279,7 +279,7 @@ test("each player sees only their own role, then refreshing mid-game returns the
 
   // Refresh in round 1: straight back to the game, still the same role.
   await ben.reload();
-  await expect(ben.getByText("Round 1", { exact: true })).toBeVisible();
+  await expect(ben.locator("header").getByText("Round 1", { exact: true })).toBeVisible();
   await ben.getByRole("button", { name: "Your role" }).click();
   await expect(ben.getByRole("dialog")).toContainText(roles[1]!);
   // Tapping outside closes it.
@@ -288,7 +288,7 @@ test("each player sees only their own role, then refreshing mid-game returns the
 
   // Nobody is sent anyone else's role.
   await ana.reload();
-  await expect(ana.getByText("Round 1", { exact: true })).toBeVisible();
+  await expect(ana.locator("header").getByText("Round 1", { exact: true })).toBeVisible();
   for (const [i, page] of pages.entries()) {
     const views = sent.get(page) as {
       endedEarly: unknown;
@@ -313,5 +313,5 @@ test("refreshing during the role reveal returns to it", async ({ browser }) => {
   const role = await revealedRole(ana);
   await ana.reload();
   expect(await revealedRole(ana)).toBe(role);
-  await expect(ana.getByText("Round 1", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(ana.locator("header").getByText("Round 1", { exact: true })).toBeVisible({ timeout: 25_000 });
 });

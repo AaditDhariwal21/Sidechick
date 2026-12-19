@@ -14,6 +14,7 @@ import { GameHeader } from "../ui/GameHeader";
 import { Hand, type HandCard } from "../ui/Hand";
 import { cardWidth, handHeight } from "../ui/layout";
 import { Logo } from "../ui/Logo";
+import { look } from "../ui/Avatar";
 import { Photo } from "../ui/Photo";
 import { PlayerGrid, type GridPlayer } from "../ui/PlayerGrid";
 import { Stamp } from "../ui/Stamp";
@@ -21,25 +22,12 @@ import { ThreadLayer, type Link } from "../ui/Thread";
 import { canReceive } from "../ui/targets";
 import { useSize } from "../ui/useSize";
 
-const look = (
-  color: number,
-  hair: number,
-  eyes: number,
-  mouth: number,
-  facialHair = 0,
-): Avatar => ({
-  color,
-  hair,
-  eyes,
-  mouth,
-  facialHair,
-});
 
 export const PEOPLE = {
   aadit: { id: "aadit", name: "Aadit", avatar: look(4, 0, 0, 0) },
-  dev: { id: "dev", name: "Dev", avatar: look(1, 0, 1, 1, 1) },
+  dev: { id: "dev", name: "Dev", avatar: look(1, 0, 1, 1, 3) },
   kabir: { id: "kabir", name: "Kabir", avatar: look(3, 0, 1, 0) },
-  leo: { id: "leo", name: "Leo", avatar: look(8, 2, 0, 1, 1) },
+  leo: { id: "leo", name: "Leo", avatar: look(8, 2, 0, 1, 3) },
   meera: { id: "meera", name: "Meera", avatar: look(7, 1, 2, 2) },
   nina: { id: "nina", name: "Nina", avatar: look(6, 2, 2, 1) },
   riya: { id: "riya", name: "Riya", avatar: look(0, 1, 0, 2) },
@@ -50,9 +38,9 @@ export const PEOPLE = {
     name: "Christabelle",
     avatar: look(2, 1, 1, 2),
   },
-  ishaan: { id: "ishaan", name: "Ishaan", avatar: look(6, 0, 2, 0, 1) },
+  ishaan: { id: "ishaan", name: "Ishaan", avatar: look(6, 0, 2, 0, 3) },
   sana: { id: "sana", name: "Sana", avatar: look(8, 1, 0, 1) },
-  omar: { id: "omar", name: "Omar", avatar: look(1, 2, 0, 0, 1) },
+  omar: { id: "omar", name: "Omar", avatar: look(1, 2, 0, 0, 3) },
   priya: { id: "priya", name: "Priya", avatar: look(3, 1, 2, 1) },
   jay: { id: "jay", name: "Jay", avatar: look(9, 0, 1, 1) },
 } satisfies Record<string, { id: PlayerId; name: string; avatar: Avatar }>;
@@ -253,7 +241,7 @@ export function GameSample({ options }: { options: GameOptions }) {
           selected={selected}
           onSelect={setSelected}
           card={card}
-          className="-mx-3 w-[calc(100%+1.5rem)] max-w-3xl shrink-0 @xl:mx-auto @xl:w-full"
+          className="-mx-3 w-[calc(100%+1.5rem)] max-w-6xl shrink-0 @xl:mx-auto @xl:w-full"
           height={handHeight(card)}
         />
         {flight && <Flying {...flight} onLanded={() => setFlight(null)} />}

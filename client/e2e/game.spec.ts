@@ -214,15 +214,16 @@ test("a full 10-round game with bots, to the reveal and back to the lobby", asyn
   // Round 10 is blind: its line, then the reveal.
   await expect(ana.getByText("No more secrets.")).toBeVisible({ timeout: 15_000 });
   await stage(ana, "reveal");
+  // The heist map, section by section: Next comes once each has played.
   for (let step = 1; step < 5; step++) {
-    await expect(ana.getByText(`Step ${step} of 5`)).toBeVisible();
-    await ana.getByRole("button", { name: "Next" }).click();
+    await expect(ana.locator(`[data-section="${step}"]`)).toBeVisible();
+    await ana.getByRole("button", { name: "Next" }).click({ timeout: 60_000 });
   }
   // Then your own result: Win or Lose, your role and why.
   await expect(ana.locator(".results-stamp")).toHaveText(/^(Win|Lose)$/);
   await expect(ana.getByText("You were", { exact: true })).toBeVisible();
   await ana.getByRole("button", { name: "See the final meters and links" }).click();
-  await expect(ana.getByRole("dialog")).toContainText("Links at the end");
+  await expect(ana.getByRole("dialog", { name: "How it ended" })).toBeVisible();
   await ana.keyboard.press("Escape");
   await ana.getByRole("button", { name: "Play again" }).click();
   await expect(count(ana)).toContainText("6/15");
@@ -260,12 +261,19 @@ test("two players send, accept, reject, link and break up, and refresh at every 
   await expect(fromAna).toContainText("Accepted");
   await expect(fromAna.getByRole("button")).toHaveCount(0);
 
-  // The flip, then the board. Ending the discussion early, and taking it back.
+  // Your cards this round, then the board: a tap skips to it. "Your cards"
+  // shows the list again. Ending the discussion early, and taking it back.
   await stage(ana, "discussion");
-  await expect(ana.getByLabel("Ben: Accepted")).toBeVisible();
+  const yours = (page: Page) => page.getByRole("list", { name: "Cards you sent" });
+  await expect(yours(ana).getByRole("listitem", { name: /to Ben: accepted$/ })).toBeVisible();
+  await ana.getByRole("heading", { name: "Your cards this round" }).click();
   await expect(ana.getByRole("button", { name: "End discussion" })).toBeVisible({
     timeout: 10_000,
   });
+  await ana.getByRole("button", { name: "Your cards" }).click();
+  await expect(yours(ana).getByRole("listitem", { name: /to Ben: accepted$/ })).toBeVisible();
+  await ana.keyboard.press("Escape");
+  await expect(ana.getByRole("dialog")).toHaveCount(0);
   await endDiscussion(ana);
   await expect(ana.getByText("5/6")).toBeVisible();
   await ana.getByRole("button", { name: "Ready! Tap to undo" }).click();
@@ -294,12 +302,20 @@ test("two players send, accept, reject, link and break up, and refresh at every 
   await answer(ben, false, "Ana");
   await expect(ben.getByRole("article", { name: "From Ana" })).toContainText("Rejected");
   await stage(ana, "discussion");
-  await expect(ana.getByLabel("Ben: Rejected")).toBeVisible();
+  await expect(
+    ana.getByRole("listitem", { name: /to Ben: rejected$/ }).first(),
+  ).toBeVisible();
   await benRow.click({ timeout: 10_000 });
   const detail = ana.getByRole("dialog");
   await expect(detail).toContainText("Only you can see this.");
   await expect(detail).toContainText(", rejected");
   await expect(detail).toContainText("Ben sent");
+  // Both headings show, and the panel never runs off the screen.
+  await expect(detail.getByRole("heading", { name: "Their meters" })).toBeInViewport();
+  await expect(detail.getByRole("heading", { name: "Your history with Ben" })).toBeInViewport();
+  const box = (await detail.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(ana.viewportSize()!.height);
   await ana.keyboard.press("Escape");
   await Promise.all([endDiscussion(ana), endDiscussion(ben)]);
 
@@ -333,7 +349,9 @@ test("two players send, accept, reject, link and break up, and refresh at every 
   await expect(ana.locator(`[data-pin="${benId}"]`)).toHaveCount(0);
 
   await Promise.all([stage(ana, "discussion"), stage(ben, "discussion")]);
-  await expect(ben.getByLabel("Ana: Done")).toBeVisible();
+  await expect(
+    ben.getByRole("listitem", { name: "I'm out. to Ana: the link is over" }).first(),
+  ).toBeVisible();
   await expect(ana.locator(`[data-row="${benId}"]`)).toContainText("−20", {
     timeout: 10_000,
   });
@@ -440,8 +458,8 @@ test("a player leaving, a true partner leaving, a new host, then End game", asyn
   await newHost!.getByRole("dialog").getByRole("button", { name: "End game" }).click();
   for (const page of remaining) {
     await stage(page, "endedEarly");
-    await expect(page.getByText("Who was who")).toBeVisible();
-    await expect(page.getByText(/^True pair: /).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Who was who" })).toBeVisible();
+    await expect(page.locator("[data-pair-label]").first()).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/\b(Win|Lose)\b/)).toHaveCount(0);
   }
 

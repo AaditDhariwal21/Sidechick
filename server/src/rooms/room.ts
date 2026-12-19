@@ -265,10 +265,11 @@ export class Room {
     const pick = (options: number) => Math.floor(this.deps.random() * options);
     return {
       color: pick(AVATAR_OPTIONS.color),
+      backdrop: pick(AVATAR_OPTIONS.backdrop),
       hair: pick(AVATAR_OPTIONS.hair),
       eyes: pick(AVATAR_OPTIONS.eyes),
       mouth: pick(AVATAR_OPTIONS.mouth),
-      facialHair: pick(AVATAR_OPTIONS.facialHair),
+      details: pick(AVATAR_OPTIONS.details),
     };
   }
 
@@ -463,6 +464,7 @@ export class Room {
       })),
       serverNow: this.deps.clock.now(),
       timing: match ? match.timing : this.#countdown && { ...this.#countdown.timing },
+      sectionStartedAt: match ? match.sectionStartedAt : null,
       countdownStopped: match ? null : this.#countdownStopped,
       ready: match ? match.readyCount(member.id) : null,
       game: match ? match.viewFor(member.id) : null,

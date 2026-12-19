@@ -48,7 +48,7 @@ describe("a phone that drops during the game", () => {
     h.until(other, "discussion");
     for (const id of ids) if (id !== dropper) room.setReady(id, true);
     room.disconnect(dropper);
-    expect(h.view(other).stage).toBe("send");
+    expect(h.view(other).stage).toBe("intro");
     expect(errorOf(room.rejoin(at(seats, 1).token))).toBe("out_of_game");
   });
 });
@@ -92,7 +92,7 @@ describe("leaving on purpose", () => {
     h.until(host, "discussion");
     for (const id of ids) if (id !== other) room.setReady(id, true);
     room.leave(other);
-    expect(h.view(host).stage).toBe("send");
+    expect(h.view(host).stage).toBe("intro");
   });
 });
 

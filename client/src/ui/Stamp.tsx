@@ -3,11 +3,17 @@ import { useId, type CSSProperties } from "react";
 const INKS = {
   lipstick: "var(--color-lipstick)",
   frost: "var(--color-frost)",
+  paper: "var(--color-paper)",
+  mist: "var(--color-mist)",
 };
 
 interface StampProps {
   children: string;
-  /** frost: a win, or still together. lipstick: a loss, or split up. */
+  /**
+   * frost: a win, still together, or accepted. lipstick: a loss, split up, or
+   * rejected. paper and mist: news that is neither, such as a link that is over
+   * or a player who left.
+   */
   ink: keyof typeof INKS;
   className?: string;
 }

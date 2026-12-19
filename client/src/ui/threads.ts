@@ -59,18 +59,17 @@ function gutterX(shape: GridShape, k: number): number {
   return columnLeft(shape, k) - shape.gap.x / 2;
 }
 
-/** A photo's own rectangles, which no thread may cross: its meter row and the print. */
+/**
+ * A photo's own rectangles, which no thread may cross: its meter row and the
+ * print. The meter is inside the print, so it is part of the print's rectangle.
+ */
 export function tileParts(shape: GridShape, index: number) {
   const x = columnLeft(shape, index % shape.columns);
   const y = rowTop(shape, Math.floor(index / shape.columns));
+  const picture = shape.tile * PHOTO_RATIO;
   return {
-    meter: { left: x, right: x + shape.tile, top: y, bottom: y + METER - 6 },
-    photo: {
-      left: x,
-      right: x + shape.tile,
-      top: y + METER,
-      bottom: y + METER + shape.tile * PHOTO_RATIO,
-    },
+    meter: { left: x, right: x + shape.tile, top: y + picture, bottom: y + picture + METER },
+    photo: { left: x, right: x + shape.tile, top: y, bottom: y + picture + METER },
   };
 }
 
@@ -119,7 +118,7 @@ export function routeThreads(
       load.set(gutter, used(gutter) + 1);
       const exit = gutter === column ? "right" : "left";
       const x = columnLeft(shape, column);
-      const y = rowTop(shape, row) + METER + tile * PIN_DOWN;
+      const y = rowTop(shape, row) + tile * PIN_DOWN;
       const edge = exit === "right" ? x : x + tile;
       const pin = {
         x: exit === "right" ? x + tile * PIN_IN : x + tile * (1 - PIN_IN),

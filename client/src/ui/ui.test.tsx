@@ -22,7 +22,7 @@ test("a meter draws both lines where the config puts them, one unbroken fill and
 });
 
 test("a photo shows the name, and the host is marked", () => {
-  const avatar = { color: 0, hair: 0, eyes: 0, mouth: 0, facialHair: 0 };
+  const avatar = { color: 0, backdrop: 0, hair: 0, eyes: 0, mouth: 0, details: 0 };
   render(<Photo name="Maximiliano!" avatar={avatar} host />);
   expect(screen.getByText("Maximiliano!")).toBeTruthy();
   expect(screen.getByText("Host")).toBeTruthy();
@@ -87,4 +87,60 @@ test("every avatar choice the server allows can be drawn and named", async () =>
     expect(AVATAR_CHOICES[part as keyof typeof AVATAR_CHOICES]).toHaveLength(
       count,
     );
+});
+
+describe("an avatar", () => {
+  const base = { color: 0, backdrop: 0, hair: 0, eyes: 0, mouth: 0, details: 0 };
+
+  test("draws every option of every part, each one differently", async () => {
+    const { AVATAR_OPTIONS } = await import("@sidechick/shared");
+    const { Avatar } = await import("./Avatar");
+    for (const [part, count] of Object.entries(AVATAR_OPTIONS)) {
+      const drawn = new Set<string>();
+      for (let i = 0; i < count; i++) {
+        const { container, unmount } = render(
+          <Avatar look={{ ...base, [part]: i }} />,
+        );
+        drawn.add(container.innerHTML);
+        unmount();
+      }
+      expect(drawn.size, part).toBe(count);
+    }
+  });
+
+  test("keeps its backdrop whatever the body color", async () => {
+    const { Avatar } = await import("./Avatar");
+    const backdrops = [0, 4, 9].map((color) => {
+      const { container, unmount } = render(
+        <Avatar look={{ ...base, color, backdrop: 3 }} />,
+      );
+      const fill = container.querySelector("rect")?.getAttribute("fill");
+      unmount();
+      return fill;
+    });
+    expect(new Set(backdrops).size).toBe(1);
+  });
+
+  test("gets a thicker outline only on a backdrop too like its body", async () => {
+    const { AVATAR_OPTIONS } = await import("@sidechick/shared");
+    const { Avatar, tooAlike } = await import("./Avatar");
+    // Yellow on mustard melts away; yellow on plum stands out.
+    expect(tooAlike(1, 6)).toBe(true);
+    expect(tooAlike(1, 2)).toBe(false);
+    let alike = 0;
+    for (let color = 0; color < AVATAR_OPTIONS.color; color++)
+      for (let backdrop = 0; backdrop < AVATAR_OPTIONS.backdrop; backdrop++) {
+        const look = { ...base, color, backdrop };
+        const { container, unmount } = render(<Avatar look={look} />);
+        const svg = container.querySelector("svg")!;
+        expect(svg.dataset.outline === "thick").toBe(tooAlike(color, backdrop));
+        // The player's choices are drawn as chosen.
+        expect(svg.querySelector("rect")?.getAttribute("fill")).toBeTruthy();
+        if (tooAlike(color, backdrop)) alike++;
+        unmount();
+      }
+    // A few pairs, not most of them.
+    expect(alike).toBeGreaterThan(0);
+    expect(alike).toBeLessThan(20);
+  });
 });

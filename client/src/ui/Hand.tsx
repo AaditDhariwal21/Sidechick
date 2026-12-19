@@ -2,7 +2,7 @@ import type { Card } from "@sidechick/shared";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { CardFace } from "./Card";
 import { LockIcon } from "./icons";
-import { fanLayout } from "./fan";
+import { fanLayout, lineCard, lineLayout } from "./fan";
 import { useSize } from "./useSize";
 
 export interface HandCard {
@@ -29,6 +29,9 @@ interface HandProps {
  * Cards held in one hand: overlapping, and turned about a point below the
  * screen. A tapped card rises out of the fan, straight and in full, and the
  * cards beside it slide apart so every other card can still be tapped.
+ * Where a full hand fits side by side at a comfortable size, usually on
+ * tablets and computers, the cards lie in a straight line instead, and a
+ * tapped card rises a little and is outlined.
  */
 export function Hand({
   cards,
@@ -41,11 +44,13 @@ export function Hand({
   const box = useRef<HTMLDivElement>(null);
   const { width } = useSize(box);
   const liftedAt = cards.findIndex((c) => c.key === selected);
-  const places = fanLayout({
+  const inLine = lineCard(width, card);
+  const size = inLine ?? card;
+  const places = (inLine ? lineLayout : fanLayout)({
     count: cards.length,
     width,
     height: strip,
-    card,
+    card: size,
     lifted: liftedAt < 0 ? null : liftedAt,
   });
 
@@ -62,13 +67,14 @@ export function Hand({
     <div
       ref={box}
       style={{ height: strip }}
+      data-hand={inLine ? "line" : "fan"}
       className={`relative ${className}`}
     >
       {cards.map(({ key, card: face, locked = false, unlocking }, i) => {
         const lifted = key === selected;
         const place = places[i]!;
         const style = {
-          width: card,
+          width: size,
           zIndex: lifted ? 50 : i,
           "--x": `${place.x}px`,
           "--y": `${place.y}px`,
@@ -84,7 +90,7 @@ export function Hand({
             aria-label={label(face, locked)}
             onClick={() => !locked && onSelect(lifted ? null : key)}
             style={style}
-            className={`fan-card absolute top-0 left-0 ${lifted ? "is-lifted" : ""} ${unlocking ? "is-unlocking" : ""}`}
+            className={`fan-card absolute top-0 left-0 ${inLine ? "in-line" : ""} ${lifted ? "is-lifted" : ""} ${unlocking ? "is-unlocking" : ""}`}
           >
             <CardFace card={face} locked={locked} />
             {unlocking && (

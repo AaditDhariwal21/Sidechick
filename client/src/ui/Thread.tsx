@@ -113,13 +113,13 @@ export function ThreadLayer({
   );
 }
 
-function hang(a: Point, b: Point, slack: number): string {
+export function hang(a: Point, b: Point, slack: number): string {
   const drop = Math.hypot(b.x - a.x, b.y - a.y) * slack * 2;
   return `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${(a.y + b.y) / 2 + drop} ${b.x} ${b.y}`;
 }
 
 /** Two snapped ends, each dangling from its own pin. */
-function looseEnds(a: Point, b: Point): string[] {
+export function looseEnds(a: Point, b: Point): string[] {
   const side = Math.sign(b.x - a.x) || 1;
   const dangle = ({ x, y }: Point, s: number) =>
     `M${x} ${y} c${s * 8} 22 ${s * 44} 4 ${s * 50} 30 s${s * 16} 10 ${s * 12} 30`;

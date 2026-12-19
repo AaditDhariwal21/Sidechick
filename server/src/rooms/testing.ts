@@ -7,7 +7,7 @@ import { RoomRegistry } from "./registry.js";
 import type { Room, RoomDeps } from "./room.js";
 import { TestClock } from "./testClock.js";
 
-export const AVATAR: Avatar = { color: 0, hair: 1, eyes: 2, mouth: 3, facialHair: 4 };
+export const AVATAR: Avatar = { color: 0, backdrop: 5, hair: 1, eyes: 2, mouth: 3, details: 4 };
 export const profile = (name: string): Profile => ({ name, avatar: AVATAR });
 export const NAMES = ["Ann", "Bo", "Cat", "Dan", "Eve", "Fay", "Gus", "Hal", "Ivy", "Jon", "Kim", "Leo", "Mia", "Ned", "Oz"];
 

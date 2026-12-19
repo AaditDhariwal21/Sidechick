@@ -40,6 +40,8 @@ export class Match {
   #ready = new Set<PlayerId>();
   /** 0 until the reveal starts. */
   #revealStep: RevealStep | 0 = 0;
+  /** When the reveal's current section, or End game's roles, started. */
+  #sectionStartedAt: number | null = null;
   /** Each bot's own random state. */
   #botSeeds = new Map<PlayerId, number>();
   /** How long each finished discussion lasted after its flip, for the game log. */
@@ -73,15 +75,23 @@ export class Match {
     return this.#timing && { ...this.#timing };
   }
 
+  /** Every phone animates the current section from this server time. */
+  get sectionStartedAt(): number | null {
+    return this.#sectionStartedAt;
+  }
+
   // --- Stages -----------------------------------------------------------------
 
   begin(): void {
     this.#enter("roleReveal", this.deps.timings.roleReveal, () => this.#startSending());
   }
 
+  /** "Round N" first, then the send phase with its full time. */
   #startSending(): void {
-    const { send, grace } = this.deps.timings;
-    this.#enter("send", send, () => this.#startAccepting(), { grace });
+    const { intro, send, grace } = this.deps.timings;
+    this.#enter("intro", intro, () =>
+      this.#enter("send", send, () => this.#startAccepting(), { grace }),
+    );
   }
 
   #startAccepting(): void {
@@ -132,6 +142,7 @@ export class Match {
     this.stop();
     this.#stage = stage;
     this.#timing = null;
+    this.#sectionStartedAt = this.deps.clock.now();
     this.#log(stage === "reveal" ? "normal" : "endedByHost");
     this.deps.resultsStarted();
     this.deps.changed("everyone");
@@ -152,6 +163,7 @@ export class Match {
     if (this.#stage !== "reveal" || this.#revealStep === FINAL_REVEAL_STEP) return "wrong_phase";
     if (from !== this.#revealStep) return "stale_step";
     this.#revealStep = (this.#revealStep + 1) as RevealStep;
+    this.#sectionStartedAt = this.deps.clock.now();
     this.deps.changed("everyone");
     return null;
   }

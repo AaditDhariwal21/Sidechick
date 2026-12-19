@@ -1,5 +1,7 @@
 import type { Avatar as AvatarChoice, PlayerId } from "@sidechick/shared";
+import type { ReactNode } from "react";
 import { Avatar } from "./Avatar";
+import { METER } from "./layout";
 
 interface PhotoProps {
   name: string;
@@ -10,6 +12,8 @@ interface PhotoProps {
   tilt?: number;
   /** The lobby only. During a game the host's print looks like anyone else's. */
   host?: boolean;
+  /** Your meter with them, inside their print so it is clearly theirs. */
+  meter?: ReactNode;
   className?: string;
 }
 
@@ -23,6 +27,7 @@ export function Photo({
   id,
   tilt = 0,
   host,
+  meter,
   className = "",
 }: PhotoProps) {
   // Long names get smaller type, so all 12 characters fit on the border, but
@@ -42,6 +47,16 @@ export function Photo({
         >
           <span className="truncate">{name}</span>
         </figcaption>
+        {meter && (
+          // Under the name, inside the frame.
+          <div
+            data-photo-meter
+            style={{ height: METER }}
+            className="-mt-[3cqi] pb-[6px] text-night"
+          >
+            {meter}
+          </div>
+        )}
       </div>
       {host && (
         <span className="absolute -top-[5cqi] -right-[5cqi] rotate-6 bg-marquee px-[5cqi] py-[1cqi] font-display text-[14cqi] leading-tight text-night">

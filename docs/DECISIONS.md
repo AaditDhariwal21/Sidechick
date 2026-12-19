@@ -50,11 +50,39 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
 - End game (host only) skips the final reveal. Everyone sees all roles and true
   pairs, with no wins or losses, then Play again and Leave.
 - Reveal data is sent one section at a time, only when the host reaches it.
-- Round 10 shows no accepted/rejected flip. Its results stay hidden until the
+- After the accept phase in rounds 1-9, each phone shows "Your cards this
+  round" for 6 seconds (config: `flip`, named for the short flip it replaced).
+  The server adds these seconds before the discussion's own time, so the
+  discussion keeps its full length, and a phone that returns during them lands
+  on the same screen.
+  - One line per card sent this round, appearing quickly one after another:
+    the card's picture in its own colors with its words beside it (a whole
+    card is too small to read at seven lines on a 360x640 phone), the target's
+    print and name, and a large stamp: Accepted (frost) or Rejected (lipstick).
+    "I'm out." has no answer, so its stamp says "Link over" (paper). A card to
+    someone who left says "Left" (mist). On wide, short screens the lines sit
+    in two columns.
+  - A tap or click anywhere, or Enter, Space or Escape, skips to the board on
+    that phone only. Nobody else's timing changes. The header's menu and role
+    icon still work there without skipping.
+  - With no cards sent, "You didn't send any cards" shows for 2 seconds, then
+    the board.
+  - During that round's discussion, a small "Your cards" button on the board
+    (only if you sent any) opens the same list, closed by a tap outside or
+    Escape.
+  - Only your own cards: nothing shows who sent cards to you.
+- Round 10 shows no results screen. Its results stay hidden until the
   reveal shows them. Instead, a short themed line shows for 3 seconds before
   the reveal. The wording lives in config; use "No more secrets." for now.
-- After the 5-second countdown, the role reveal lasts 10 seconds, then round 1
-  starts.
+- After the 5-second countdown, the role reveal lasts 15 seconds, then round 1
+  starts. (It was 10; changed after the first full playthrough.)
+- Before every send phase, round 1 included, the server runs a round intro of
+  2.5 seconds as its own timed step, so the send phase keeps its full time.
+  Both lengths are in config. Nothing can be sent or tapped during the intro,
+  and a phone that returns during it lands in it. On every phone "Round N"
+  shows large in the middle, holds briefly, then flies into its place in the
+  header as the send screen appears. In round 4 only, the intro also shows that
+  the special cards are unlocked.
 - A player disconnected when round 10 ends is not removed. Their result stands
   and they can reconnect during the reveal.
 - If the host drops during the reveal or results, a new host is chosen after
@@ -86,7 +114,8 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
   they glow in a dark room. In the final reveal the lights come up and the same
   objects are pinned to a corkboard.
   - Every player is always the same photo-booth print: avatar on a colored
-    backdrop, thin paper border, name below.
+    backdrop, thin paper border, name below. In the player grid the meter sits
+    inside the print's paper frame, under the name.
   - One red thread marks links in both worlds, and is never plain decoration.
   - Colors: night (background), velvet (raised surfaces), lipstick (links, the
     thread, the main action, the heartbreak line, Lose and Split up stamps),
@@ -119,7 +148,11 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
 - Meter: one continuous bar with no segments, filled in frost. The link line
   (mint) and the heartbreak line (lipstick) sit at the values in GAME_CONFIG, with a
   thin dark outline so they show on both the fill and the empty bar. The number
-  shows beside every meter, everywhere.
+  always shows, at the end of every meter's bar, everywhere. (The meter inside
+  the print was chosen over a paper tab above it.)
+- Countdown timer: in the last 5 seconds of the send and accept phases it
+  shakes slightly with each second and its bulbs blink. The numbers stay
+  readable. With reduced motion it only blinks.
 - Stamps: Win is always frost and Lose always lipstick, for every role. On the
   reveal board, Together is frost and Split up is lipstick.
 - Game screen:
@@ -179,8 +212,14 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
   - Player grid: 3 columns on narrow phones, 4 from about 380 px wide, more as
     space allows. At 1366x768 (about 1366x650 inside the browser) all 14 other
     players fit without scrolling; smaller windows scroll.
-  - The card fan stays at the bottom center. Cards grow with the space, up to a
-    limit, but the hand stays compact and never spreads out.
+  - Phones keep the card fan at the bottom center. Where a full hand of 7
+    fits in one straight row at the cards' usual size (never under 80 px, the
+    smallest card anywhere; from about 680 px wide), the cards sit side by side in a centered
+    line with small gaps instead. This is decided for a full hand, so the hand
+    never changes shape during a round or hints at a role. A selected card
+    lifts slightly and is outlined in marquee. Everything else works as in
+    the fan, and resizing between the line and the fan keeps the selected
+    card. (This replaces "the hand stays compact and never spreads out".)
   - Touch, mouse and keyboard all work. Hover may respond but nothing depends on
     it. Focus is always clearly visible; Enter or Space selects, and Escape puts
     a card back.
@@ -188,3 +227,60 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
     too.
   - Check layouts with 15 players and 7 cards at 360x640, 390x844, 768x1024,
     1024x768, 1366x650 and 1920x1080.
+- Player panel in the discussion: two clearly separate sections with headings,
+  "Their meters" ("Your meters" on your own row) and "Your history with" the
+  player's name. The history scrolls on its own, so all ten rounds can be read
+  on a small phone, the headings stay in view, and the panel never runs off the
+  screen.
+- Avatars: color, backdrop, hair (10), eyes (7), mouth (7) and face details (9)
+  are separate choices, and any of them go together. The counts are in
+  AVATAR_OPTIONS, and the server refuses anything out of range.
+  - Backdrop: 8 options. It no longer follows the body color. A new player gets
+    a random one.
+  - Hair: quiff, long, curls, side part, top bun, bald, cap, mullet, afro,
+    ponytail. The side part and ponytail replaced the buzz cut and pigtails in
+    their places, so a saved buzz cut loads as the side part and saved
+    pigtails as the ponytail. The cap is its own hair option; every hair is
+    checked with every eyewear and the eye patch. Eyes add an eye patch and big
+    eyes; mouths add a pout and a nervous zigzag.
+  - Face details replace facial hair: none, stubble, full beard, moustache,
+    blush, freckles, a small heart tattoo on the cheek, a small star tattoo
+    near the eye, a beauty mark. Every face detail sits fully inside the face,
+    at least 3.5 units (of 100) from its edge, and touches no eyes, eyewear,
+    eye patch or hair. Details on the skin touch no mouth either; a beard and
+    stubble lie behind the mouth and a moustache over it. The style page's
+    "Avatar check" tests every pair pixel by pixel and shows each detail with
+    every hair, eyes and mouth, large and at 40 px.
+  - When the body and backdrop colors are too alike, the body gets a thicker
+    outline. The player's choice is never changed.
+  - An avatar saved on a phone in the old format still loads: its facial hair
+    becomes the matching face detail (a goatee becomes none), it gets a random
+    backdrop that is then kept, and any part that is not valid becomes the
+    first option. It is never dropped or drawn blank.
+- Final reveal, the heist map (Section 6):
+  - One corkboard, an area per section: who was who in the middle, the pair
+    check to the east, the Sidechick to the south, the Heartbreaker to the
+    west and, in odd rooms, the second Heartbreaker to the north. Each area
+    shows its own copies of the photos it needs.
+  - Every phone plays a section from the time the server says it started
+    (`sectionStartedAt`, server time). A phone that returns joins at the same
+    moment. The host's Next turns on once the section has played; each section
+    ends with the camera at rest, on the arrow's note where there is one.
+  - The arrow from section 1 to 2 has no note. The two notes are the ones given:
+    "Together… but were you faithful?" and "And what about all those
+    heartbreaks?".
+  - Pair-check stamps: Together (frost, thread), Split up (lipstick, snapped
+    thread), Never linked (paper, no thread), Left the game (mist, no thread,
+    when either partner left). A Sidechick or Heartbreaker who left gets the
+    mist "Left the game" stamp, and a Heartbreaker who left shows no victims.
+  - End game uses the same board with the roles area only. On narrow screens
+    its note and then Play again and Leave share one place in the bar, so the
+    roles keep their room.
+  - All the reveal's timings are in `client/src/game/revealConfig.ts`. About 30
+    to 40 seconds of animation with 6 players and 50 to 72 with 15, plus the
+    host's pauses.
+  - The full final map, from the results screen, seats everyone round an
+    ellipse: true pairs side by side, then the Sidechick and Heartbreakers.
+    Tapping a photo lights its links and lists that player's final meters,
+    highest first. On a phone it can be dragged when it is larger than the
+    screen.

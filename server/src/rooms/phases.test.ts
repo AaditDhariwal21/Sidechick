@@ -6,24 +6,28 @@ const OPEN_CARD = { kind: "activity", activity: "food" } as const;
 
 describe("the order and length of stages", () => {
   test("is countdown, role reveal, then 10 rounds and the finale, on time", () => {
+    // Each round starts with its intro, which takes nothing from the send phase.
     const h = new Harness();
     const { ids } = h.game();
     const start = h.clock.now();
     h.until(at(ids, 0), "reveal");
 
     const seen = (h.received.get(at(ids, 0)) ?? []).filter((v) => v.stage !== "lobby");
-    const round = [["send", 30_000], ["accept", 30_000], ["discussion", 153_000]];
+    const round = [["intro", 2_500], ["send", 30_000], ["accept", 30_000], ["discussion", 156_000]];
     expect(seen.map((v) => [v.stage, v.timing && v.timing.endsAt - v.timing.startedAt])).toEqual([
       ["countdown", 5_000],
-      ["roleReveal", 10_000],
+      ["roleReveal", 15_000],
       ...Array.from({ length: 9 }, () => round).flat(),
+      ["intro", 2_500],
       ["send", 30_000],
       ["accept", 30_000],
       ["finale", 3_000],
       ["reveal", null],
     ]);
-    // 29 phases with deadlines each close half a second late.
-    expect(h.clock.now() - start).toBe(15_000 + 9 * 213_000 + 60_000 + 3_000 + 29 * T.grace);
+    // 29 phases with deadlines each close half a second late. Intros do not.
+    expect(h.clock.now() - start).toBe(
+      20_000 + 10 * 2_500 + 9 * 216_000 + 60_000 + 3_000 + 29 * T.grace,
+    );
     expect(h.clock.waiting).toBe(0);
   });
 
@@ -37,13 +41,13 @@ describe("the order and length of stages", () => {
     });
   });
 
-  test("the flip takes the first 3 seconds of the discussion", () => {
+  test("the results screen takes the first 6 seconds of the discussion", () => {
     const h = new Harness();
     const { ids } = h.game();
     h.until(at(ids, 0), "discussion");
     const { timing } = h.view(at(ids, 0));
     expect(timing && [timing.flipEndsAt! - timing.startedAt, timing.endsAt - timing.startedAt]).toEqual([
-      3_000, 153_000,
+      6_000, 156_000,
     ]);
   });
 
@@ -121,6 +125,9 @@ describe('"End discussion"', () => {
   test("ends it once everyone has tapped, and leaves no old timer behind", () => {
     const { h, room, first, ids } = talking();
     for (const id of ids) room.setReady(id, true);
+    expect(h.view(first).stage).toBe("intro");
+    expect(h.clock.waiting).toBe(1);
+    h.clock.advance(T.intro);
     expect(h.view(first).stage).toBe("send");
     expect(h.clock.waiting).toBe(1);
     h.clock.advance(T.send - 1);
@@ -149,7 +156,7 @@ describe('"End discussion"', () => {
     for (const id of [first, ...others.slice(0, 4)]) room.setReady(id, true);
     expect(h.view(first).stage).toBe("discussion");
     room.disconnect(last);
-    expect(h.view(first).stage).toBe("send");
+    expect(h.view(first).stage).toBe("intro");
   });
 
   test("a phone that returns counts again", () => {
@@ -173,4 +180,57 @@ test("closing the room during a game stops its timers", () => {
   h.game();
   h.registry.closeAll();
   expect(h.clock.waiting).toBe(0);
+});
+
+describe("the round intro", () => {
+  test("comes before every send phase, round 1 included, and takes no input", () => {
+    const h = new Harness();
+    const { room, ids } = h.game();
+    const [first, second] = ids as [string, string];
+    h.until(first, "roleReveal");
+    h.until(first, "intro");
+    expect(h.view(first)).toMatchObject({ stage: "intro", game: { round: 1 } });
+    expect(h.view(first).timing).toMatchObject({ endsAt: h.clock.now() + T.intro });
+    expect(room.send(first, second, { kind: "activity", activity: h.view(first).game!.self.hand[0]! })).toBe("wrong_phase");
+    expect(room.setReady(first, true)).toBe("wrong_phase");
+
+    // The send phase still gets its full time after it.
+    h.clock.advance(T.intro);
+    expect(h.view(first)).toMatchObject({ stage: "send", game: { round: 1 } });
+    expect(h.view(first).timing).toMatchObject({ endsAt: h.clock.now() + T.send });
+
+    h.until(first, "discussion");
+    h.until(first, "intro");
+    expect(h.view(first).game?.round).toBe(2);
+  });
+
+  test("a phone that returns during it lands in it", () => {
+    const h = new Harness();
+    const { room, ids, seats } = h.game();
+    const [first, second] = ids as [string, string];
+    h.until(first, "send");
+    h.until(first, "intro");
+    room.disconnect(second);
+    expect(errorOf(room.rejoin(at(seats, 1).token))).toBeNull();
+    room.connect(second);
+    expect(h.view(second)).toMatchObject({ stage: "intro", game: { round: 2 } });
+  });
+});
+
+describe("the results screen", () => {
+  test("a phone that returns during it gets the same results window", () => {
+    const h = new Harness();
+    const { room, ids, seats } = h.game();
+    const [first, second] = ids as [string, string];
+    h.until(first, "discussion");
+    const before = h.view(first).timing!;
+    h.clock.advance(T.flip / 2);
+    room.disconnect(second);
+    expect(errorOf(room.rejoin(at(seats, 1).token))).toBeNull();
+    room.connect(second);
+    const after = h.view(second);
+    expect(after.stage).toBe("discussion");
+    expect(after.timing).toEqual(before);
+    expect(after.timing!.flipEndsAt).toBeGreaterThan(h.clock.now());
+  });
 });

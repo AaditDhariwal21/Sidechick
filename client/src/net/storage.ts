@@ -46,23 +46,51 @@ function deviceStorage(): KeyValue {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-export function readAvatar(value: unknown): Avatar | null {
-  if (!isRecord(value)) return null;
-  const avatar = {} as Avatar;
-  for (const [part, options] of Object.entries(AVATAR_OPTIONS)) {
-    const choice = value[part];
-    if (!Number.isInteger(choice) || (choice as number) < 0) return null;
-    if ((choice as number) >= options) return null;
-    avatar[part as keyof Avatar] = choice as number;
-  }
-  return avatar;
+/**
+ * Facial hair, from before face details (none, moustache, full beard, goatee,
+ * stubble), as the matching face detail. A goatee has no match: it goes.
+ */
+const FROM_FACIAL_HAIR = [0, 3, 2, 0, 1] as const;
+
+/**
+ * A saved avatar, always as one that can be drawn. Each part that is missing
+ * or not a valid choice becomes the first option. One saved before backdrops
+ * were chosen gets a random backdrop, and its facial hair becomes the matching
+ * face detail. Extra parts are dropped.
+ */
+export function readAvatar(value: unknown, random = Math.random): Avatar {
+  const saved = isRecord(value) ? value : {};
+  const valid = (part: keyof Avatar, choice: unknown): choice is number =>
+    Number.isInteger(choice) &&
+    (choice as number) >= 0 &&
+    (choice as number) < AVATAR_OPTIONS[part];
+  const read = (part: keyof Avatar) => {
+    const choice = saved[part];
+    return valid(part, choice) ? choice : 0;
+  };
+  const old = saved.facialHair;
+  const details = valid("details", saved.details)
+    ? saved.details
+    : Number.isInteger(old)
+      ? (FROM_FACIAL_HAIR[old as number] ?? 0)
+      : 0;
+  return {
+    color: read("color"),
+    backdrop:
+      "backdrop" in saved
+        ? read("backdrop")
+        : Math.floor(random() * AVATAR_OPTIONS.backdrop),
+    hair: read("hair"),
+    eyes: read("eyes"),
+    mouth: read("mouth"),
+    details,
+  };
 }
 
 function readProfile(value: unknown): Profile | null {
   if (!isRecord(value) || typeof value.name !== "string") return null;
-  const avatar = readAvatar(value.avatar);
   const name = value.name.slice(0, ROOM_CONFIG.nameMaxLength * 2);
-  return avatar ? { name, avatar } : null;
+  return { name, avatar: readAvatar(value.avatar) };
 }
 
 function readSeat(value: unknown): SavedSeat | null {
@@ -117,7 +145,12 @@ export function createMemory(
     }
   };
   return {
-    profile: () => read("profile", readProfile),
+    profile() {
+      const profile = read("profile", readProfile);
+      // Kept as read, so a repaired avatar's random backdrop stays the same.
+      if (profile) write("profile", profile);
+      return profile;
+    },
     saveProfile: (profile) => write("profile", profile),
     seat: () => read("seat", readSeat),
     saveSeat: (seat) => write("seat", seat),

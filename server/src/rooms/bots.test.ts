@@ -63,7 +63,7 @@ describe("bots in a game", () => {
     h.until(host, "discussion");
     expect(h.view(host).ready).toEqual({ ready: 5, needed: 6, you: false });
     room.setReady(host, true);
-    expect(h.view(host).stage).toBe("send");
+    expect(h.view(host).stage).toBe("intro");
   });
 
   test("never become host", () => {

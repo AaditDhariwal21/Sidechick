@@ -13,6 +13,12 @@ interface GameHeaderProps {
   urgent?: boolean;
   seconds: number;
   of: number;
+  /** Send and accept: the timer hurries in its last seconds. */
+  hurry?: boolean;
+  /** "Round N", for the round intro to fly to. */
+  titleRef?: Ref<HTMLParagraphElement>;
+  /** Hidden while the round intro's own "Round N" is on its way here. */
+  titleHidden?: boolean;
   /** Your own role. Only its icon differs between players. */
   role: Role;
   onRole?(): void;
@@ -31,6 +37,9 @@ export function GameHeader({
   urgent,
   seconds,
   of,
+  hurry,
+  titleRef,
+  titleHidden,
   role,
   onRole,
   you,
@@ -42,10 +51,18 @@ export function GameHeader({
     // Above the threads, so they start under your pin.
     <div className="relative z-10 @container">
       <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2">
-        <p className="font-display text-title whitespace-nowrap @4xl:text-[2.25rem]">
+        <p
+          ref={titleRef}
+          className={`justify-self-start font-display text-title whitespace-nowrap @4xl:text-[2.25rem] ${titleHidden ? "invisible" : ""}`}
+        >
           Round {round}
         </p>
-        <Timer seconds={seconds} of={of} className="w-24 @xl:w-28 @4xl:w-36" />
+        <Timer
+          seconds={seconds}
+          of={of}
+          hurry={hurry}
+          className="w-24 @xl:w-28 @4xl:w-36"
+        />
         <div className="flex items-center justify-self-end gap-1.5 @4xl:gap-3">
           {menu}
           <button

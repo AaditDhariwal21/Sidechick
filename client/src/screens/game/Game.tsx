@@ -20,7 +20,11 @@ export function Game({ view }: { view: RoomView }) {
     <NoticesContext.Provider value={notices}>
       {/* The stage, for browser tests to wait on. */}
       <div data-stage={view.stage} className="h-full">
-        <Screen key={`${view.stage}:${view.game?.round ?? 0}`} view={view} />
+        {/* The intro and the send phase are one screen, so it stays put. */}
+        <Screen
+          key={`${view.stage === "intro" ? "send" : view.stage}:${view.game?.round ?? 0}`}
+          view={view}
+        />
       </div>
       <Notes notices={notices} />
     </NoticesContext.Provider>
@@ -29,6 +33,7 @@ export function Game({ view }: { view: RoomView }) {
 
 function Screen({ view }: { view: RoomView }) {
   switch (view.stage) {
+    case "intro":
     case "send":
       return <SendPhase view={view} />;
     case "accept":

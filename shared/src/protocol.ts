@@ -92,11 +92,13 @@ export interface ServerToClientEvents {
 }
 
 /**
- * finale: the themed line between round 10 and the reveal. endedEarly: the host
- * ended the game, so only the roles are shown.
+ * intro: "Round N" before each send phase, with no input. finale: the themed
+ * line between round 10 and the reveal. endedEarly: the host ended the game,
+ * so only the roles are shown.
  */
 export type GameStage =
   | "roleReveal"
+  | "intro"
   | "send"
   | "accept"
   | "discussion"
@@ -117,7 +119,7 @@ export type CountdownStopped = "joined" | "left";
 export interface Timing {
   startedAt: number;
   endsAt: number;
-  /** Discussion only: until when to show the accepted/rejected flip. */
+  /** Discussion only: until when to show the results of the cards you sent. */
   flipEndsAt: number | null;
 }
 
@@ -148,6 +150,12 @@ export interface RoomView {
   serverNow: number;
   /** Null when nothing is being timed. */
   timing: Timing | null;
+  /**
+   * The reveal and End game: the server time at which the current section
+   * started. Every phone animates it from there, so all play in sync and a phone
+   * that returns joins at the right moment. Null otherwise.
+   */
+  sectionStartedAt: number | null;
   /** In the lobby, after a countdown that stopped. Cleared by the next Start. */
   countdownStopped: CountdownStopped | null;
   /** Discussion only. */
