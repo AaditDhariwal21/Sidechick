@@ -281,7 +281,7 @@ export function CorkSample() {
             Host controls the reveal
           </p>
           <p className="lay w-44 rotate-2 bg-paper px-3 py-2 font-bold text-night">
-            But were you faithful?
+            Did the Sidechick hook anyone?
           </p>
         </div>
       </div>

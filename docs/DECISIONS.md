@@ -277,9 +277,12 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
     (`sectionStartedAt`, server time). A phone that returns joins at the same
     moment. The host's Next turns on once the section has played; each section
     ends with the camera at rest, on the arrow's note where there is one.
-  - The arrow from section 1 to 2 has no note. The two notes are the ones given:
-    "Together… but were you faithful?" and "And what about all those
-    heartbreaks?".
+  - The arrow from section 1 to 2 has no note. The arrow into the Sidechick's
+    section says "Did the Sidechick hook anyone?" and the one into the
+    Heartbreakers' says "And what about all those heartbreaks?". The brief's
+    "Together… but were you faithful?" was dropped: a Committed player linked
+    to their partner and someone else is explained on their personal screen
+    and the full map instead.
   - Pair-check stamps: Together (frost, thread), Split up (lipstick, snapped
     thread), Never linked (paper, no thread), Left the game (mist, no thread,
     when either partner left). A Sidechick or Heartbreaker who left gets the

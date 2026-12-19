@@ -431,7 +431,7 @@ export const countLabel = (count: number, target: number) => `${count}/${target}
 
 /** The paper notes on the two arrows with words. */
 export const ARROW_NOTES: Partial<Record<ArrowId, string>> = {
-  toSidechick: "Together… but were you faithful?",
+  toSidechick: "Did the Sidechick hook anyone?",
   toHeartbreakers: "And what about all those heartbreaks?",
 };
 
