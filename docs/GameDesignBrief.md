@@ -13,7 +13,7 @@ You are joining an existing project. Aadit (university student; solid MERN, lear
 
 - **In-person only, Jackbox-style.** Everyone is in the same room. Each player uses their own phone as a private controller. Players talk face to face.
 - **No shared/host screen, no in-game chat, no voice.** The public board is shown on every phone.
-- **6 to 15 players.** 10 rounds. A game takes roughly 35–40 minutes.
+- **6 to 12 players.** 10 rounds. A game takes roughly 35–40 minutes.
 - **Theme:** secret couples. Some players are in true pairs and must find each other; hidden players try to sabotage them. Everything happens through private relationship meters between players.
 - **Game name:** Sidechick.
 
@@ -35,7 +35,7 @@ All wins are **solo**: each player is judged on their own end state. One game ca
 ### Role distribution (LOCKED)
 - **Even n:** n−2 Committed, 1 Sidechick, 1 Heartbreaker.
 - **Odd n:** n−3 Committed, 1 Sidechick, 2 Heartbreakers.
-- **Heartbreaker victim target:** 3 for 6–9 players; 4 for 10–15 players.
+- **Heartbreaker victim target:** 2 for 6–9 players; 3 for 10–12 players.
 - No role-rotation weighting for now. Roles are random each game.
 
 ## 3. Favorites (the Committed clue) (LOCKED)
@@ -65,7 +65,7 @@ All wins are **solo**: each player is judged on their own end state. One game ca
 
 ### Hands
 - A new hand is dealt every round. Nothing carries over.
-- Hand size: **3** cards for 6–9 players, **4** for 10, **5** for 11–15. The **Sidechick always gets 2**, in every room size. This may become 3 after playtests, so keep it configurable.
+- Hand size: **3** cards for 6–9 players, **4** for 10, **5** for 11–12. The **Sidechick always gets 2**, in every room size. This may become 3 after playtests, so keep it configurable.
 - Each card is a random type. OPEN (confirm with Aadit): whether duplicate types within one hand are allowed. The balance simulations drew types at random.
 
 ### Special cards (extra to the hand, unlocked from round 4)
@@ -127,7 +127,7 @@ Apply in this order, per pair:
 
 ### Lobby
 - Shows the room code and every player's avatar and name.
-- The host's **Start** button is disabled below 6 players. Joins are refused when the room has 15 players or a game is in progress.
+- The host's **Start** button is disabled below 6 players. Joins are refused when the room has 12 players or a game is in progress.
 
 ### Game start
 - When the host taps Start: a 5→0 countdown, fade to black, then an Among Us-style **role reveal**.
@@ -189,7 +189,7 @@ Links to anyone else stay hidden here. An arrow then draws: **"Together… but w
   - "You were linked to Riya, who wasn't your partner."
   - "You and Meera split up." / "You and Meera were never linked."
   - "You hooked Aadit, who was committed to Meera."
-  - "You broke 3 hearts above the heartbreak line." / "You broke 2 of 3 hearts."
+  - "You broke 2 hearts above the heartbreak line." / "You broke 1 of 2 hearts."
   - "Your true partner left the game."
 - A small button opens the **full final meter and link map**.
 - Two buttons: **Play again** and **Leave**.
@@ -237,7 +237,7 @@ Committed losses caused by links to another Committed or to a Heartbreaker are e
 
 ### Architecture principles
 1. **Pure rules engine** in `shared/` or `server/`: `(state, action) → state`, with no network code. All of §2–§7 lives here and is tested with Vitest.
-2. **Bot players** in dev mode, to fill a room to 6–15 for testing, using simple strategies: Committed probe with favorites; Sidechick sprays cards; Heartbreaker builds to 60 and then breaks.
+2. **Bot players** in dev mode, to fill a room to 6–12 for testing, using simple strategies: Committed probe with favorites; Sidechick sprays cards; Heartbreaker builds to 60 and then breaks.
 3. **The server owns time.** Phases are broadcast with an end timestamp, and clients render their own countdown.
 4. **Per-player views.** The server never broadcasts full state. Each socket receives the public board plus only its own private data. Secrets must not be readable in dev tools.
 5. **Reconnect:** `rejoin(roomCode, playerId)` returns the player's current view, including mid-reveal.

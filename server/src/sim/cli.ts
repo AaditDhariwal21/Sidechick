@@ -2,7 +2,7 @@
 //   npm run simulate                              1000 games at every size, seed 1
 //   npm run simulate '--' --size 8 --seed 5       PowerShell (the quotes matter)
 //   npm run simulate -- --size 8 --seed 5         other shells
-// --size also takes a list in quotes, such as "6,9,15". --link-line and
+// --size also takes a list in quotes, such as "6,9,12". --link-line and
 // --heartbreak-line try other lines for this run only.
 
 import { parseArgs } from "node:util";

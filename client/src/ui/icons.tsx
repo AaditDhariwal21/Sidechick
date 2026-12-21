@@ -116,8 +116,8 @@ const ROLE_DRAWINGS: Record<Role, keyof typeof DRAWINGS> = {
 };
 
 /**
- * One icon per role, all drawn the same size, color and weight, so they are hard
- * to tell apart across a table. Only the phone's own role is ever drawn.
+ * One icon per role, all drawn the same size, color and weight. Only the phone's
+ * own role is ever drawn, and the game header blurs it.
  */
 export function RoleIcon({ role, className }: IconProps & { role: Role }) {
   return (

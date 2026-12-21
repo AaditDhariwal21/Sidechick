@@ -29,7 +29,7 @@ test("there are 8 activities, each with the brief's card line", () => {
 test("game length, timings and points match the brief", () => {
   expect(GAME_CONFIG).toMatchObject({
     minPlayers: 6,
-    maxPlayers: 15,
+    maxPlayers: 12,
     rounds: 10,
     unlockRound: 4,
     phaseSeconds: { send: 30, accept: 30, discussion: 150 },
@@ -38,4 +38,18 @@ test("game length, timings and points match the brief", () => {
     specialCardsPerRound: { proposal: 1, breakup: 1 },
     sidechickHandSize: 2,
   });
+});
+
+test("the bands by player count reach the largest room and stop there", () => {
+  expect(GAME_CONFIG.victimTargets).toEqual([
+    { upTo: 9, target: 2 },
+    { upTo: 12, target: 3 },
+  ]);
+  expect(GAME_CONFIG.handSizes).toEqual([
+    { upTo: 9, size: 3 },
+    { upTo: 10, size: 4 },
+    { upTo: 12, size: 5 },
+  ]);
+  for (const bands of [GAME_CONFIG.victimTargets, GAME_CONFIG.handSizes])
+    expect(bands.at(-1)!.upTo).toBe(GAME_CONFIG.maxPlayers);
 });

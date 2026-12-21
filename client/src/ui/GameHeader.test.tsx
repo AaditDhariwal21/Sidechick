@@ -29,6 +29,23 @@ test.each(ROLES)("a %s's header draws only their own role's icon", (role) => {
   expect(document.querySelectorAll("[data-role-icon]")).toHaveLength(1);
 });
 
+test.each(ROLES)("a %s's icon is always blurred, on small and large screens", (role) => {
+  const blurred = iconOf(header(role))!.closest("[data-role-blur]")!;
+  // With no condition: whatever the width, there is a blur. How strong it has
+  // to be is measured in a browser, in e2e/roleIcon.spec.ts.
+  expect(blurred.className).toMatch(/(^| )blur-\[\d+px\]/);
+  expect(blurred.className).not.toMatch(/(hover|focus|active)[^ ]*:blur/);
+});
+
+test.each(ROLES)("nothing beside a %s's icon names the role", (role) => {
+  const element = header(role);
+  const button = element.querySelector("button")!;
+  expect(button.getAttribute("aria-label")).toBe("Your role");
+  expect(button.textContent).toBe("");
+  expect(element.querySelector("[title], title")).toBeNull();
+  expect(element.textContent).not.toMatch(/committed|sidechick|heartbreaker/i);
+});
+
 test("nothing else in the header differs by role", () => {
   const rest = ROLES.map((role) => {
     const element = header(role);

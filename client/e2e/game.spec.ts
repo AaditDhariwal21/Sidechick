@@ -91,19 +91,19 @@ async function startGame(
   const [host, ...others] = pages as [Page, ...Page[]];
   await host.getByRole("button", { name: "Create room" }).click();
   await chooseName(host, names[0]!);
-  await expect(count(host)).toContainText("1/15");
+  await expect(count(host)).toContainText("1/12");
   const code = (await host.locator(".lobby-code-text").first().textContent())!;
   for (const [i, page] of others.entries()) {
     await page.getByRole("button", { name: "Join room" }).click();
     await page.getByLabel("Room code").fill(code);
     await page.getByRole("button", { name: "Next" }).click();
     await chooseName(page, names[i + 1]!);
-    await expect(count(page)).toContainText(`${i + 2}/15`);
+    await expect(count(page)).toContainText(`${i + 2}/12`);
   }
   const addBot = host.getByRole("button", { name: "Add a bot (dev)" });
   for (let n = names.length; n < players; n++) {
     await addBot.click();
-    await expect(count(host)).toContainText(`${n + 1}/15`);
+    await expect(count(host)).toContainText(`${n + 1}/12`);
   }
   await host.getByRole("button", { name: "Start", exact: true }).click();
   return pages;
@@ -226,7 +226,7 @@ test("a full 10-round game with bots, to the reveal and back to the lobby", asyn
   await expect(ana.getByRole("dialog", { name: "How it ended" })).toBeVisible();
   await ana.keyboard.press("Escape");
   await ana.getByRole("button", { name: "Play again" }).click();
-  await expect(count(ana)).toContainText("6/15");
+  await expect(count(ana)).toContainText("6/12");
   expect(sentSomething.length).toBeGreaterThan(5);
   checkNoSecrets(ana);
 });
@@ -516,7 +516,7 @@ test("scrolling or dragging over players and over answer buttons does nothing", 
   browser,
 }) => {
   test.setTimeout(180_000);
-  const [ana] = (await startGame(browser, ["Ana"], 15, SMALL_PHONE)) as [Page];
+  const [ana] = (await startGame(browser, ["Ana"], 12, SMALL_PHONE)) as [Page];
   await stage(ana, "send");
   const scroller = ana.locator("[data-stage=send] [data-scroller]");
   await pick(firstActivity(ana));

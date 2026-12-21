@@ -1,6 +1,6 @@
 // How many messages one connection may send. A token bucket: it holds up to
 // `burst` messages and refills at `perSecond`. Normal play stays far below it:
-// even answering 14 cards as fast as thumbs allow is 14 messages in a few
+// even answering 11 cards as fast as thumbs allow is 11 messages in a few
 // seconds. It only stops a script flooding the server.
 
 export interface RateLimit {

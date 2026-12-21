@@ -91,19 +91,19 @@ async function chooseName(page: Page, name: string) {
 async function startGame(host: Page, guests: Page[], players: number) {
   await host.getByRole("button", { name: "Create room" }).click();
   await chooseName(host, "Ana");
-  await expect(count(host)).toContainText("1/15");
+  await expect(count(host)).toContainText("1/12");
   const code = (await host.locator(".lobby-code-text").first().textContent())!;
   for (const [i, page] of guests.entries()) {
     await page.getByRole("button", { name: "Join room" }).click();
     await page.getByLabel("Room code").fill(code);
     await page.getByRole("button", { name: "Next" }).click();
     await chooseName(page, ["Ben", "Cy"][i]!);
-    await expect(count(page)).toContainText(`${i + 2}/15`);
+    await expect(count(page)).toContainText(`${i + 2}/12`);
   }
   const addBot = host.getByRole("button", { name: "Add a bot (dev)" });
   for (let n = guests.length + 1; n < players; n++) {
     await addBot.click();
-    await expect(count(host)).toContainText(`${n + 1}/15`);
+    await expect(count(host)).toContainText(`${n + 1}/12`);
   }
   await host.getByRole("button", { name: "Start", exact: true }).click();
 }

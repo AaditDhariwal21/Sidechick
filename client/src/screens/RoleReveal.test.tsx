@@ -64,7 +64,7 @@ test("Committed: both favorites, and the room's make-up", () => {
 test("Heartbreaker: the victim target", () => {
   reveal("heartbreaker");
   expect(screen.getByRole("heading", { name: "Heartbreaker" })).toBeTruthy();
-  expect(text()).toContain("3 hearts to break");
+  expect(text()).toContain("2 hearts to break");
 });
 
 test("every role gets the same layout and light", () => {
@@ -95,7 +95,7 @@ test("the role icon opens the role panel; Escape and a tap outside close it", ()
   fireEvent.click(icon);
   const dialog = screen.getByRole("dialog");
   expect(dialog.textContent).toContain("Heartbreaker");
-  expect(dialog.textContent).toContain("Hearts broken: 1/3");
+  expect(dialog.textContent).toContain("Hearts broken: 1/2");
   // The victim's name, from the game's players.
   expect(dialog.textContent).toContain("Cy");
 

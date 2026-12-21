@@ -246,6 +246,20 @@ describe("Play again", () => {
     expect(h.view(host).game).toMatchObject({ round: 1, meters: [], history: [], reveal: null });
   });
 
+  test("a full room of 12 plays again with the same code, and is still full", () => {
+    const { h, room, ids, host, finish } = revealing(12);
+    const { code } = h.view(host);
+    finish();
+    for (const id of ids) room.playAgain(id);
+    expect(h.view(host)).toMatchObject({ stage: "lobby", code });
+    expect(h.registry.find(code)).toBe(room);
+    expect(h.view(host).players.map((p) => p.id)).toEqual(ids);
+    expect(errorOf(room.join(profile("Late")))).toBe("room_full");
+    expect(room.start(host)).toBeNull();
+    h.until(host, "send");
+    expect(h.view(host).game?.players).toHaveLength(12);
+  });
+
   test("works after End game", () => {
     const h = new Harness();
     const { room, ids } = h.game();
@@ -288,11 +302,11 @@ describe("Play again", () => {
   });
 
   test("people still at the results keep their place and name", () => {
-    const { room, ids, host, finish } = revealing(15);
+    const { room, ids, host, finish } = revealing(12);
     finish();
     room.playAgain(host);
     expect(room.joinError()).toBe("room_full");
-    room.leave(at(ids, 14));
+    room.leave(at(ids, 11));
     expect(errorOf(room.join(profile(at(NAMES, 3))))).toBe("duplicate_name");
     expect(errorOf(room.join(profile("New")))).toBeNull();
   });

@@ -86,6 +86,23 @@ describe("the countdown", () => {
     expect(errorOf(room.join(profile("Late")))).toBe("game_in_progress");
   });
 
+  test("in a full room: a refused join leaves it running, and someone leaving stops it and frees a place", () => {
+    const { h, room, host, guest } = counting(12);
+    expect(errorOf(room.join(profile("Late")))).toBe("room_full");
+    expect(h.view(host).stage).toBe("countdown");
+
+    room.leave(guest);
+    expect(h.view(host)).toMatchObject({ stage: "lobby", timing: null, countdownStopped: "left" });
+    expect(room.start(host)).toBeNull();
+    h.enter(room, "Late");
+    expect(h.view(host)).toMatchObject({ stage: "lobby", countdownStopped: "joined" });
+    expect(errorOf(room.join(profile("Later")))).toBe("room_full");
+
+    expect(room.start(host)).toBeNull();
+    h.until(host, "roleReveal");
+    expect(h.view(host).game?.players).toHaveLength(12);
+  });
+
   test("has no game behind it yet, so there is none to end", () => {
     const { h, room, host } = counting();
     expect(room.endGame(host)).toBe("wrong_phase");

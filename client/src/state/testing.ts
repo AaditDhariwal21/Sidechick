@@ -75,7 +75,7 @@ export function sampleGame(role: Role, round = 0): PlayerView {
         role === "committed" ? { own: "food", partner: "travel" } : null,
       partnerLeft: false,
       victimProgress:
-        role === "heartbreaker" ? { victims: ["p3"], target: 3 } : null,
+        role === "heartbreaker" ? { victims: ["p3"], target: 2 } : null,
       links: [],
       hand: [],
       used: { activities: [], targets: [], proposal: false, breakup: false },

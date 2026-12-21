@@ -106,7 +106,7 @@ describe("Heartbreaker bot choosing targets", () => {
   });
 
   test("courts the victim target + 2 players, even with cards to spare", () => {
-    for (const seed of seeds) expect(given(withCards(fixedGame(), 8), seed)).toHaveLength(5);
+    for (const seed of seeds) expect(given(withCards(fixedGame(), 8), seed)).toHaveLength(4);
   });
 
   test("puts a single card where a victim is closest", () => {
@@ -133,7 +133,7 @@ describe("Heartbreaker bot choosing targets", () => {
   test("replaces someone who left", () => {
     const state = run(withPair(withCards(fixedGame(), 8), "hal", "ann", 30), { type: "leave", playerId: "ann" });
     for (const seed of seeds) {
-      expect(given(state, seed)).toHaveLength(5);
+      expect(given(state, seed)).toHaveLength(4);
       expect(given(state, seed)).not.toContain("ann");
     }
   });
@@ -151,7 +151,7 @@ describe("Heartbreaker bot choosing targets", () => {
   test("starts nobody new without enough rounds left", () => {
     // From 0: four cards, a proposal, one more card, then the breakup.
     for (const seed of seeds) {
-      expect(given(withCards(atRound(fixedGame(), 4), 8), seed)).toHaveLength(5);
+      expect(given(withCards(atRound(fixedGame(), 4), 8), seed)).toHaveLength(4);
       expect(given(withCards(atRound(fixedGame(), 5), 8), seed)).toEqual([]);
     }
   });

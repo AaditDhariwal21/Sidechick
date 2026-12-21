@@ -72,7 +72,7 @@ log. The line holds no names, player IDs, tokens or room codes. It looks like
 this:
 
 ```
-{"type":"sidechick_game","ending":"normal","players":8,"bots":0,"roundsPlayed":10,"discussionSeconds":[150,96,150,71,150,150,88,150,120],"results":[{"role":"committed","result":"lose"},{"role":"committed","result":"win"},{"role":"committed","result":"win"},{"role":"committed","result":"win"},{"role":"committed","result":"left"},{"role":"committed","result":"lose"},{"role":"heartbreaker","result":"win"},{"role":"sidechick","result":"lose"}],"heartbreakers":[{"victims":3,"target":3}]}
+{"type":"sidechick_game","ending":"normal","players":8,"bots":0,"roundsPlayed":10,"discussionSeconds":[150,96,150,71,150,150,88,150,120],"results":[{"role":"committed","result":"lose"},{"role":"committed","result":"win"},{"role":"committed","result":"win"},{"role":"committed","result":"win"},{"role":"committed","result":"left"},{"role":"committed","result":"lose"},{"role":"heartbreaker","result":"win"},{"role":"sidechick","result":"lose"}],"heartbreakers":[{"victims":2,"target":2}]}
 ```
 
 What each field means:

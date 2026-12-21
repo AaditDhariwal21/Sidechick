@@ -13,18 +13,15 @@ function newGame(count: number, seed: number): GameState {
 
 const byRole = (state: GameState, role: Role) => state.players.filter((p) => p.role === role);
 
-// From brief sections 2 and 4: players, committed, sidechicks, heartbreakers, hand, target.
+// From brief sections 2 and 4, with DECISIONS' room size and targets: players, committed, sidechicks, heartbreakers, hand, target.
 const TABLE = [
-  [6, 4, 1, 1, 3, 3],
-  [7, 4, 1, 2, 3, 3],
-  [8, 6, 1, 1, 3, 3],
-  [9, 6, 1, 2, 3, 3],
-  [10, 8, 1, 1, 4, 4],
-  [11, 8, 1, 2, 5, 4],
-  [12, 10, 1, 1, 5, 4],
-  [13, 10, 1, 2, 5, 4],
-  [14, 12, 1, 1, 5, 4],
-  [15, 12, 1, 2, 5, 4],
+  [6, 4, 1, 1, 3, 2],
+  [7, 4, 1, 2, 3, 2],
+  [8, 6, 1, 1, 3, 2],
+  [9, 6, 1, 2, 3, 2],
+  [10, 8, 1, 1, 4, 3],
+  [11, 8, 1, 2, 5, 3],
+  [12, 10, 1, 1, 5, 3],
 ] as const;
 
 describe.each(TABLE)("a %i player game", (count, committed, sidechick, heartbreaker, hand, target) => {
@@ -122,7 +119,7 @@ describe("randomness", () => {
 });
 
 describe("refused setups", () => {
-  test.each([0, 1, 5, 16, 30])("%i players", (count) => {
+  test.each([0, 1, 5, 13, 16, 30])("%i players", (count) => {
     expect(createGame(people(count), 1)).toEqual({ ok: false, error: "invalid_player_count" });
   });
 

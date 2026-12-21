@@ -188,8 +188,8 @@ describe("the message rate limit", () => {
   test("never reached by the fastest real play", () => {
     let time = 0;
     const allow = messageBucket(MESSAGE_LIMIT, () => time);
-    // A whole round at a frantic pace: 14 cards sent and 14 answered, a tap
-    // every 150 ms, then End discussion tapped and undone ten times.
+    // A whole round at a frantic pace: 11 cards sent and 11 answered, a tap
+    // every 150 ms, then End discussion tapped and undone 13 times.
     for (let tap = 0; tap < 48; tap++) {
       expect(allow()).toBe(true);
       time += 150;

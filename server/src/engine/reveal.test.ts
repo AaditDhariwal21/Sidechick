@@ -100,37 +100,42 @@ describe("Sidechick verdicts", () => {
 
 describe("Heartbreaker verdicts", () => {
   test("reached_target wins", () => {
-    expect(verdict(withVictims(fixedGame(), "hal", ["ann", "bo", "cat"]), "hal")).toStrictEqual({
+    expect(verdict(withVictims(fixedGame(), "hal", ["ann", "bo"]), "hal")).toStrictEqual({
       playerId: "hal",
       role: "heartbreaker",
       won: true,
       reason: "reached_target",
-      victims: ["ann", "bo", "cat"],
-      target: 3,
+      victims: ["ann", "bo"],
+      target: 2,
     });
   });
 
   test("below_target loses, even with links standing", () => {
-    const state = linked(withVictims(fixedGame(), "hal", ["ann", "bo"]), "hal", "cat");
+    const state = linked(withVictims(fixedGame(), "hal", ["ann"]), "hal", "cat");
     expect(verdict(state, "hal")).toMatchObject({ won: false, reason: "below_target" });
   });
 
   test("still counts a victim who left afterwards", () => {
-    const state = run(withVictims(fixedGame(), "hal", ["ann", "bo", "cat"]), leave("cat"));
+    const state = run(withVictims(fixedGame(), "hal", ["ann", "cat"]), leave("cat"));
     expect(verdict(state, "hal")).toMatchObject({ won: true });
   });
 
-  test("needs 4 victims in a room of 10", () => {
-    const players = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
+  test.each([
+    [6, 2],
+    [9, 2],
+    [10, 3],
+    [12, 3],
+  ])("in a room of %i, needs %i victims and no fewer", (size, target) => {
+    const players = Array.from({ length: size }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
     const created = createGame(players, 1);
     if (!created.ok) throw new Error(created.error);
     const heartbreaker = created.state.players.find((p) => p.role === "heartbreaker")?.id ?? "";
     const victims = players.map((p) => p.id).filter((id) => id !== heartbreaker);
 
-    const three = withVictims(created.state, heartbreaker, victims.slice(0, 3));
-    const four = withVictims(created.state, heartbreaker, victims.slice(0, 4));
-    expect(verdict(three, heartbreaker)).toMatchObject({ won: false, target: 4 });
-    expect(verdict(four, heartbreaker)).toMatchObject({ won: true, target: 4 });
+    const short = withVictims(created.state, heartbreaker, victims.slice(0, target - 1));
+    const enough = withVictims(created.state, heartbreaker, victims.slice(0, target));
+    expect(verdict(short, heartbreaker)).toMatchObject({ won: false, target });
+    expect(verdict(enough, heartbreaker)).toMatchObject({ won: true, target });
   });
 });
 
@@ -162,7 +167,7 @@ describe("reveal data", () => {
       ],
       sidechickResults: [{ playerId: "sid", won: true, hooked: [{ playerId: "ann", partnerId: "bo" }] }],
       heartbreakerResults: [
-        { playerId: "hal", won: true, victims: ["cat", "dan", "eve"], target: 3, linksStanding: ["sid"] },
+        { playerId: "hal", won: true, victims: ["cat", "dan", "eve"], target: 2, linksStanding: ["sid"] },
       ],
       finalMap: {
         meters: [
@@ -201,8 +206,8 @@ describe("reveal data", () => {
     expect(data.pairChecks.map((c) => c.status)).toEqual(["never_linked", "never_linked", "left_game"]);
     expect(data.sidechickResults).toStrictEqual([{ playerId: "sid", won: null, hooked: [] }]);
     expect(data.heartbreakerResults).toStrictEqual([
-      { playerId: "hal", won: null, victims: [], target: 3, linksStanding: [] },
-      { playerId: "ivy", won: true, victims: ["ann", "bo", "cat"], target: 3, linksStanding: [] },
+      { playerId: "hal", won: null, victims: [], target: 2, linksStanding: [] },
+      { playerId: "ivy", won: true, victims: ["ann", "bo", "cat"], target: 2, linksStanding: [] },
     ]);
     expect(data.verdicts.map((v) => v.playerId)).toEqual(["ann", "bo", "cat", "dan", "eve", "ivy"]);
     expect(data.verdicts.find((v) => v.playerId === "eve")).toMatchObject({

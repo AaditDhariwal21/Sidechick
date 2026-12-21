@@ -7,6 +7,7 @@ import { createRng } from "../engine/rng.js";
 import { createGame } from "../engine/setup.js";
 import type { GameState } from "../engine/state.js";
 import { getPlayerView } from "../engine/view.js";
+import { chooseHints, isHintMoment } from "./hint.js";
 import { findViolations } from "./invariants.js";
 
 export interface GameOptions {
@@ -14,6 +15,8 @@ export interface GameOptions {
   leaveChance?: number;
   /** Called with every state, once it has passed the invariants. */
   onState?: (state: GameState) => void;
+  /** EXPERIMENT: give Committed bots the "not your partner" hint. Off by default. */
+  hint?: boolean;
 }
 
 /** Throws on a refused bot move or a broken invariant. */
@@ -51,6 +54,9 @@ export function runGame(playerCount: number, seed: number, options: GameOptions 
     check();
   };
 
+  // Who each Committed bot has been told is not its partner, once told.
+  let hints = new Map<PlayerId, PlayerId>();
+
   const maybeSomeoneLeaves = () => {
     if (!options.leaveChance || harness.next() >= options.leaveChance) return;
     const present = state.players.filter((p) => p.active);
@@ -60,6 +66,7 @@ export function runGame(playerCount: number, seed: number, options: GameOptions 
 
   check();
   while (state.phase !== "ended") {
+    if (options.hint && isHintMoment(state)) hints = chooseHints(state);
     if (state.phase === "discussion") {
       maybeSomeoneLeaves();
       apply({ type: "endDiscussion" });
@@ -71,7 +78,8 @@ export function runGame(playerCount: number, seed: number, options: GameOptions 
       if (!state.players.find((p) => p.id === id)?.active) continue;
       const view = getPlayerView(state, id);
       if (!view) throw new Error(`no view for ${id}`);
-      const turn = botTurn(view, botStates.get(id) ?? 0);
+      const notPartner = hints.get(id);
+      const turn = botTurn(view, botStates.get(id) ?? 0, notPartner ? { notPartner } : {});
       botStates.set(id, turn.rngState);
       for (const move of turn.moves) apply(toAction(id, move));
     }

@@ -39,11 +39,13 @@ describe("rooms over a real socket", () => {
   test("report full and in-progress rooms before the name screen", async () => {
     await server.close();
     server = await TestServer.open({ timings: { ...ROOM_TIMINGS, countdown: 100 } });
-    const phones = await roomOf(15);
+    const phones = await roomOf(12);
     const host = phones[0]!;
     const stranger = await server.phone();
     const { code } = host.seat!;
     expect(await stranger.ask("room:check", { code })).toEqual(refused("room_full"));
+    // The server refuses the seat itself, not only the check before it.
+    expect(await stranger.ask("room:join", { ...profile("Zed"), code })).toEqual(refused("room_full"));
     expect(await host.ask("lobby:start", {})).toEqual({ ok: true, data: null });
     await host.until((v) => v.stage === "roleReveal");
     expect(await stranger.ask("room:check", { code })).toEqual(refused("game_in_progress"));

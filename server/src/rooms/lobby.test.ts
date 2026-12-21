@@ -62,10 +62,23 @@ describe("joining", () => {
     expect(errorOf(room.join(profile("x".repeat(12))))).toBeNull();
   });
 
-  test("is refused when 15 are in", () => {
-    const { room } = new Harness().lobby(15);
+  test("lets a 12th player in, and refuses a 13th", () => {
+    const h = new Harness();
+    const { room, ids } = h.lobby(11);
+    expect(room.joinError()).toBeNull();
+    h.enter(room, "Twelfth");
     expect(room.joinError()).toBe("room_full");
     expect(errorOf(room.join(profile("Late")))).toBe("room_full");
+    expect(h.view(at(ids, 0)).players).toHaveLength(12);
+  });
+
+  test("works again once someone leaves a full room, for one player only", () => {
+    const h = new Harness();
+    const { room, ids } = h.lobby(12);
+    room.leave(at(ids, 5));
+    h.enter(room, "Late");
+    expect(h.view(at(ids, 0)).players).toHaveLength(12);
+    expect(errorOf(room.join(profile("Later")))).toBe("room_full");
   });
 
   test("gives a private token that nobody is ever sent", () => {
@@ -91,11 +104,11 @@ describe("taking a seat back", () => {
 
   test("a phone that drops is removed at once, and its name and place are free", () => {
     const h = new Harness();
-    const { room, ids } = h.lobby(15);
+    const { room, ids } = h.lobby(12);
     room.disconnect(at(ids, 2));
     expect(h.view(at(ids, 0)).players.map((p) => p.id)).toEqual(ids.filter((id) => id !== ids[2]));
     h.enter(room, "Cat");
-    expect(h.view(at(ids, 0)).players).toHaveLength(15);
+    expect(h.view(at(ids, 0)).players).toHaveLength(12);
   });
 
   test("after dropping, they can join again as the same person", () => {

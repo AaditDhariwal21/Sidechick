@@ -69,7 +69,7 @@ async function createRoom(page: Page, name: string) {
     page.getByRole("heading", { name: "Create a room" }),
   ).toBeVisible();
   await chooseName(page, name);
-  await expect(count(page)).toContainText("1/15");
+  await expect(count(page)).toContainText("1/12");
   return roomCode(page);
 }
 
@@ -92,7 +92,7 @@ async function addBots(page: Page, howMany: number) {
   for (let i = 0; i < howMany; i++) {
     const before = Number((await count(page).textContent())!.split("/")[0]);
     await button.click();
-    await expect(count(page)).toContainText(`${before + 1}/15`);
+    await expect(count(page)).toContainText(`${before + 1}/12`);
   }
 }
 
@@ -134,8 +134,8 @@ test("create a room, join it, and see each other arrive and leave", async ({
   const ben = await phone(browser);
   // Any case works.
   await joinRoom(ben, code.toLowerCase(), "Ben");
-  await expect(count(ben)).toContainText("2/15");
-  await expect(count(ana)).toContainText("2/15");
+  await expect(count(ben)).toContainText("2/12");
+  await expect(count(ana)).toContainText("2/12");
   await expect(ana.getByRole("list", { name: "Players" })).toContainText("Ben");
   await expect(ben.getByText("Waiting for Ana to start")).toBeVisible();
   // Only the host gets the host's buttons.
@@ -148,7 +148,7 @@ test("create a room, join it, and see each other arrive and leave", async ({
 
   await ben.getByRole("button", { name: "Leave" }).click();
   await expect(ben.getByRole("button", { name: "Create room" })).toBeVisible();
-  await expect(count(ana)).toContainText("1/15");
+  await expect(count(ana)).toContainText("1/12");
   await expect(ana.getByRole("list", { name: "Players" })).not.toContainText(
     "Ben",
   );
@@ -178,7 +178,41 @@ test("a name already in the room is refused, and another works", async ({
     other.getByText("Someone here is already Ana. Try another name."),
   ).toBeVisible();
   await chooseName(other, "Ana 2");
-  await expect(count(other)).toContainText("2/15");
+  await expect(count(other)).toContainText("2/12");
+});
+
+test("a 13th player is told the room is full, and gets in once someone leaves", async ({
+  browser,
+}) => {
+  const ana = await phone(browser);
+  const code = await createRoom(ana, "Ana");
+  const ben = await phone(browser);
+  await joinRoom(ben, code, "Ben");
+  // Cy has the code accepted while there is still room, then is too slow.
+  const cy = await phone(browser);
+  await enterCode(cy, code);
+  await expect(cy.getByLabel("Your name")).toBeVisible();
+  await addBots(ana, 10);
+  await expect(count(ana)).toContainText("12/12");
+  const full = "That room is full: 12 players is the most.";
+  await chooseName(cy, "Cy");
+  await expect(cy.getByRole("alert")).toContainText(full);
+  // Anyone else hears it as soon as they enter the code.
+  const di = await phone(browser);
+  await enterCode(di, code);
+  await expect(di.getByRole("alert")).toContainText(full);
+  await expect(count(ana)).toContainText("12/12");
+
+  await ana.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(ana.getByRole("timer")).toBeVisible();
+  await ben.getByRole("button", { name: "Leave" }).click();
+  await expect(
+    ana.getByText("Countdown stopped: someone left. Press Start again."),
+  ).toBeVisible();
+  await expect(count(ana)).toContainText("11/12");
+  await di.getByRole("button", { name: "Next" }).click();
+  await chooseName(di, "Di");
+  await expect(count(di)).toContainText("12/12");
 });
 
 test("the countdown stops when someone joins or leaves, and says so", async ({
@@ -227,12 +261,12 @@ test("refreshing in the lobby drops you; one tap rejoins, and the host stays hos
   await expect(
     ben.getByRole("heading", { name: "You dropped out of the lobby" }),
   ).toBeVisible();
-  await expect(count(ana)).toContainText("1/15");
+  await expect(count(ana)).toContainText("1/12");
   // Never automatically.
   await ben.waitForTimeout(1000);
-  await expect(count(ana)).toContainText("1/15");
+  await expect(count(ana)).toContainText("1/12");
   await ben.getByRole("button", { name: `Rejoin room ${code}` }).click();
-  await expect(count(ben)).toContainText("2/15");
+  await expect(count(ben)).toContainText("2/12");
 
   // The host drops and comes back as host.
   await ana.reload();
@@ -253,7 +287,7 @@ test("opening the same seat in another tab moves it there", async ({
   await expect(
     ana.getByRole("heading", { name: "Open in another tab" }),
   ).toBeVisible();
-  await expect(count(second)).toContainText("1/15");
+  await expect(count(second)).toContainText("1/12");
 });
 
 test("each player sees only their own role, then refreshing mid-game returns them", async ({

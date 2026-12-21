@@ -2,10 +2,10 @@
 // the address, so every outcome can be watched and checked in a browser. Next
 // moves the sample on the way the server would. Not part of the app's build.
 //
-// /style.html?screen=reveal&players=15&pairs=together,split_up&hooked=2
+// /style.html?screen=reveal&players=12&pairs=together,split_up&hooked=2
 //   &hb=win,lose&standing=2&step=1&t=0&you=host&ended=0
 //
-// players: 6-15. pairs: each true pair's outcome in turn (together, split_up,
+// players: 6-12. pairs: each true pair's outcome in turn (together, split_up,
 // never_linked, left_game). hooked: how many the Sidechick hooked, or "left".
 // hb: each Heartbreaker's result (win, lose, left). standing: links each
 // Heartbreaker still has. step: 1-5. t: milliseconds into that step, or "end".
@@ -22,7 +22,7 @@ import type {
   RoomView,
   Verdict,
 } from "@sidechick/shared";
-import { FINAL_REVEAL_STEP } from "@sidechick/shared";
+import { FINAL_REVEAL_STEP, GAME_CONFIG } from "@sidechick/shared";
 import { useMemo, useState } from "react";
 import { Game } from "../screens/game/Game";
 import { GameProvider } from "../state/context";
@@ -33,7 +33,7 @@ import type { Answer, Wire } from "../net/connection";
 
 const COMMITTED = [
   "Aadit", "Meera", "Kabir", "Riya", "Dev", "Nina",
-  "Christabelle", "Leo", "Tara", "Ishaan", "Sana", "Omar",
+  "Christabelle", "Leo", "Tara", "Ishaan",
 ];
 const HOSTILE = ["Priya", "Jay", "Maximiliano!"];
 
@@ -56,7 +56,7 @@ const avatarFor = (i: number): Avatar => ({
 
 /** A whole game's reveal data, from the outcomes asked for. */
 export function labReveal(options: LabOptions) {
-  const n = Math.min(15, Math.max(6, options.players));
+  const n = Math.min(GAME_CONFIG.maxPlayers, Math.max(GAME_CONFIG.minPlayers, options.players));
   const committedCount = n % 2 === 0 ? n - 2 : n - 3;
   const committed = COMMITTED.slice(0, committedCount);
   const hostileCount = n - committedCount;
@@ -95,12 +95,12 @@ export function labReveal(options: LabOptions) {
       playerId,
       partnerId: truePairs.find((p) => p.includes(playerId))!.find((x) => x !== playerId)!,
     }));
-  const target = n >= 10 ? 4 : 3;
+  const { target } = GAME_CONFIG.victimTargets.find((band) => n <= band.upTo)!;
   const heartbreakerResults = hbIds.map((id, k) => {
     const result = options.heartbreakers[k] ?? "lose";
     const gone = result === "left";
     const pool = hookable.slice().reverse();
-    const victims = gone ? [] : pool.slice(k, k + (result === "win" ? target : Math.max(0, target - 2)));
+    const victims = gone ? [] : pool.slice(k, k + (result === "win" ? target : target - 1));
     const others = pool.filter((id) => !victims.includes(id));
     const linksStanding = gone ? [] : others.slice(k, k + options.standing);
     return {

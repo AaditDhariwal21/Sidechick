@@ -43,7 +43,7 @@ const PEOPLE = {
 /** "+10", "−20": signed, with a real minus sign. */
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`);
 
-/** "3 with 6 to 9 players, 4 with 10 to 15". */
+/** "2 with 6 to 9 players, 3 with 10 to 12". */
 const victimBands = victimTargets
   .map(({ upTo, target }, i) => {
     const from = i === 0 ? minPlayers : victimTargets[i - 1]!.upTo + 1;

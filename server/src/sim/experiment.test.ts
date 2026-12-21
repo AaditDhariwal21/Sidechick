@@ -55,7 +55,7 @@ describe("why a Heartbreaker fell short", () => {
   };
 
   test.each([
-    ["too few links", hal(["ann"], ["bo"], []), { few_links: 1, low_meter: 0, no_time: 0 }],
+    ["too few links", hal(["ann"], [], []), { few_links: 1, low_meter: 0, no_time: 0 }],
     ["meters too low", hal(["ann"], ["bo", "cat"], ["dan"]), { few_links: 0, low_meter: 1, no_time: 0 }],
     ["out of rounds", hal(["ann"], ["bo"], ["cat", "dan"]), { few_links: 0, low_meter: 0, no_time: 1 }],
     ["nothing: they reached the target", hal(["ann", "bo", "cat"], [], []), { few_links: 0, low_meter: 0, no_time: 0 }],

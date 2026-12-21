@@ -30,7 +30,10 @@ interface GameHeaderProps {
   menu?: ReactNode;
 }
 
-/** The same for every player except for the role icon. */
+/**
+ * The same for every player except for the role icon, which is always blurred
+ * past recognising: the panel it opens says what it is.
+ */
 export function GameHeader({
   round,
   prompt,
@@ -69,9 +72,17 @@ export function GameHeader({
             type="button"
             aria-label="Your role"
             onClick={onRole}
-            className="grid size-13 place-items-center @4xl:size-16 rounded-full border-2 border-velvet-light bg-velvet hover:bg-velvet-light active:translate-y-0.5"
+            className="grid size-13 place-items-center overflow-clip @4xl:size-16 rounded-full border-2 border-velvet-light bg-velvet hover:bg-velvet-light active:translate-y-0.5"
           >
-            <RoleIcon role={role} className="w-8 @4xl:w-10" />
+            {/* The disc is the same for every role. Without it the drawing that
+                covers most would still show as the brightest blur. */}
+            <span
+              data-role-blur
+              aria-hidden
+              className="rounded-full bg-paper opacity-70 blur-[10px] @4xl:blur-[12px]"
+            >
+              <RoleIcon role={role} className="w-8 @4xl:w-10" />
+            </span>
           </button>
         </div>
         {/* A fixed height, so the screen below does not move when the prompt

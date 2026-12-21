@@ -84,7 +84,7 @@ export const GAME_CONFIG: GameConfig = {
     breakup: { line: "I'm out." },
   },
   minPlayers: 6,
-  maxPlayers: 15,
+  maxPlayers: 12,
   rounds: 10,
   unlockRound: 4,
   phaseSeconds: { send: 30, accept: 30, discussion: 150 },
@@ -96,12 +96,12 @@ export const GAME_CONFIG: GameConfig = {
   handSizes: [
     { upTo: 9, size: 3 },
     { upTo: 10, size: 4 },
-    { upTo: 15, size: 5 },
+    { upTo: 12, size: 5 },
   ],
   sidechickHandSize: 2,
   victimTargets: [
-    { upTo: 9, target: 3 },
-    { upTo: 15, target: 4 },
+    { upTo: 9, target: 2 },
+    { upTo: 12, target: 3 },
   ],
   hostileRoles: {
     even: { sidechick: 1, heartbreaker: 1 },

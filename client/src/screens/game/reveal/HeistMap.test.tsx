@@ -43,7 +43,7 @@ function game(change: (d: RevealData) => void = () => {}): RevealData {
     ],
     sidechickResults: [{ playerId: "p7", won: true, hooked: [{ playerId: "p3", partnerId: "p4" }] }],
     heartbreakerResults: [
-      { playerId: "p8", won: true, victims: ["p4", "p5", "p6"], target: 3, linksStanding: ["p2"] },
+      { playerId: "p8", won: true, victims: ["p4", "p5"], target: 2, linksStanding: ["p2"] },
     ],
     finalMap: { meters: [], links: [["p1", "p2"]] },
     verdicts: [],
@@ -132,7 +132,7 @@ describe("secrecy", () => {
 
     show(viewAt(4, data));
     expect(texts("[data-verdict]")).toEqual(["Win", "Win"]);
-    expect(count("[data-victim]")).toBe(3);
+    expect(count("[data-victim]")).toBe(2);
   });
 
   test("within a section, each thing waits for its moment", () => {
@@ -244,9 +244,9 @@ describe("every outcome", () => {
 
   test("a Heartbreaker winning: every victim with a broken heart, the full count, then links standing", () => {
     show(viewAt(4, game()));
-    expect(count("[data-victim]")).toBe(3);
-    expect(count(".reveal-broken")).toBe(3);
-    expect(screen.getByLabelText("3 of 3 hearts broken")).toBeTruthy();
+    expect(count("[data-victim]")).toBe(2);
+    expect(count(".reveal-broken")).toBe(2);
+    expect(screen.getByLabelText("2 of 2 hearts broken")).toBeTruthy();
     expect(texts("[data-verdict]").at(-1)).toBe("Win");
     expect(texts("[data-standing]")).toEqual(["still linked (doesn't count)"]);
   });
@@ -256,11 +256,11 @@ describe("every outcome", () => {
       viewAt(
         4,
         game((d) => {
-          d.heartbreakerResults = [{ playerId: "p8", won: false, victims: ["p4"], target: 3, linksStanding: [] }];
+          d.heartbreakerResults = [{ playerId: "p8", won: false, victims: ["p4"], target: 2, linksStanding: [] }];
         }),
       ),
     );
-    expect(screen.getByLabelText("1 of 3 hearts broken")).toBeTruthy();
+    expect(screen.getByLabelText("1 of 2 hearts broken")).toBeTruthy();
     expect(texts("[data-verdict]").at(-1)).toBe("Lose");
     expect(count("[data-standing]")).toBe(0);
   });
@@ -270,9 +270,9 @@ describe("every outcome", () => {
     show(viewAt(4, game(), { since: 0 }));
     const first = T.arrowOn + T.lead + T.heartbreakerIn;
     act(() => vi.advanceTimersByTime(first + 10));
-    expect(screen.getByLabelText("1 of 3 hearts broken")).toBeTruthy();
+    expect(screen.getByLabelText("1 of 2 hearts broken")).toBeTruthy();
     act(() => vi.advanceTimersByTime(T.perVictim));
-    expect(screen.getByLabelText("2 of 3 hearts broken")).toBeTruthy();
+    expect(screen.getByLabelText("2 of 2 hearts broken")).toBeTruthy();
     expect(count("[data-verdict]")).toBe(1); // only the Sidechick's, from section 3
   });
 
@@ -280,8 +280,8 @@ describe("every outcome", () => {
     const data = game((d) => {
       d.roles.heartbreakers = ["p8", "p6"];
       d.heartbreakerResults = [
-        { playerId: "p8", won: true, victims: ["p4", "p5", "p1"], target: 3, linksStanding: [] },
-        { playerId: "p6", won: false, victims: [], target: 3, linksStanding: ["p2"] },
+        { playerId: "p8", won: true, victims: ["p4", "p5"], target: 2, linksStanding: [] },
+        { playerId: "p6", won: false, victims: [], target: 2, linksStanding: ["p2"] },
       ];
     });
     show(viewAt(4, data));
@@ -296,7 +296,7 @@ describe("every outcome", () => {
         4,
         game((d) => {
           d.leftPlayerIds = ["p8"];
-          d.heartbreakerResults = [{ playerId: "p8", won: null, victims: ["p4"], target: 3, linksStanding: [] }];
+          d.heartbreakerResults = [{ playerId: "p8", won: null, victims: ["p4"], target: 2, linksStanding: [] }];
         }),
       ),
     );

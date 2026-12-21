@@ -58,7 +58,7 @@ function readOptions(): GameOptions {
     return allowed.find((value) => String(value) === raw) ?? fallback;
   };
   return {
-    players: pick("players", [6, 10, 15] as const, DEFAULT_GAME.players),
+    players: pick("players", [6, 10, 12] as const, DEFAULT_GAME.players),
     hand: pick("hand", [2, 3, 4, 5] as const, DEFAULT_GAME.hand),
     locked: query.get("locked") === "true",
     links: pick("links", [0, 1, 3, 6] as const, DEFAULT_GAME.links),
@@ -126,7 +126,7 @@ function Controls({
         options={[
           [6, "6"],
           [10, "10"],
-          [15, "15"],
+          [12, "12"],
         ]}
         onChange={(players) => change({ players })}
       />
@@ -440,7 +440,8 @@ function Components() {
           ))}
         </div>
         <Note>
-          At header size, and enlarged. Each phone only ever draws its own.
+          At header size, and enlarged. Each phone only ever draws its own, and
+          the game header blurs it: see the game screen below.
         </Note>
         <Panel>
           <p>The role panel opens from the icon. Stage 6 fills it in.</p>

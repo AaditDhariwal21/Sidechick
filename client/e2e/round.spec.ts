@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// A phone: 360 by 640, touch, 15 players and 7 cards.
+// A phone: 360 by 640, touch, 12 players and 7 cards.
 test.use({
   viewport: { width: 360, height: 640 },
   hasTouch: true,
@@ -8,7 +8,7 @@ test.use({
 });
 
 const game = (query = "") =>
-  `/style.html?screen=game&players=15&hand=5&locked=false${query}`;
+  `/style.html?screen=game&players=12&hand=5&locked=false${query}`;
 const KEYS = [
   "clubbing",
   "food",
@@ -180,9 +180,9 @@ test("players a card cannot go to are greyed out and cannot be sent it", async (
   await expect(cards).toHaveCount(6);
 
   await lift(page, "breakup");
-  await expect(player("jay")).toBeDisabled(); // not linked
+  await expect(player("kabir")).toBeDisabled(); // not linked
   await expect(player("dev")).toBeEnabled();
-  await player("jay").tap({ force: true });
+  await player("kabir").tap({ force: true });
   await expect(cards).toHaveCount(6);
   await player("dev").tap();
   await expect(cards).toHaveCount(5);
@@ -191,9 +191,9 @@ test("players a card cannot go to are greyed out and cannot be sent it", async (
   await lift(page, "food");
   await expect(player("ishaan")).toBeDisabled();
   await expect(player("dev")).toBeDisabled();
-  await expect(player("jay")).toBeEnabled();
+  await expect(player("kabir")).toBeEnabled();
   await page.keyboard.press("Escape");
-  await expect(player("jay")).toBeEnabled();
+  await expect(player("kabir")).toBeEnabled();
   await expect(player("ishaan")).toBeDisabled();
 });
 

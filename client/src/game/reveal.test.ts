@@ -1,4 +1,4 @@
-import type { PairStatus, RevealView } from "@sidechick/shared";
+import { GAME_CONFIG, type PairStatus, type RevealView } from "@sidechick/shared";
 import { describe, expect, test } from "vitest";
 import { REVEAL_TIMINGS as T } from "./revealConfig";
 import {
@@ -47,7 +47,7 @@ function data(n: number, step: number, change: (d: Data) => void = () => {}): Da
   for (let i = 0; i < committed.length; i += 2) truePairs.push([committed[i]!, committed[i + 1]!]);
   const sidechick = ids[n - hostiles]!;
   const heartbreakers = ids.slice(n - hostiles + 1);
-  const target = n >= 10 ? 4 : 3;
+  const { target } = GAME_CONFIG.victimTargets.find((band) => n <= band.upTo)!;
   const full: Data = {
     leftPlayerIds: [],
     roles: { truePairs, sidechicks: [sidechick], heartbreakers },
@@ -175,8 +175,8 @@ describe("the timeline", () => {
     const plan = heartbreakers(data(11, 4));
     expect(plan.heartbreakers.map((h) => h.panel)).toEqual(["heartbreaker0", "heartbreaker1"]);
     const [first, second] = plan.heartbreakers as [HeartbreakersPlan["heartbreakers"][0], HeartbreakersPlan["heartbreakers"][0]];
-    expect(first.victims.map((v) => v.at)).toEqual([0, 1, 2, 3].map((i) => first.at + T.heartbreakerIn + i * T.perVictim));
-    expect(first.verdictAt).toBe(first.at + T.heartbreakerIn + 4 * T.perVictim);
+    expect(first.victims.map((v) => v.at)).toEqual([0, 1, 2].map((i) => first.at + T.heartbreakerIn + i * T.perVictim));
+    expect(first.verdictAt).toBe(first.at + T.heartbreakerIn + 3 * T.perVictim);
     expect(first.standingAt).toBe(first.verdictAt + T.verdict);
     // The camera crosses to the second along its own arrow, once the first is done.
     const cross = plan.moves.find((m) => m.to === "heartbreaker1")!;
@@ -203,7 +203,7 @@ describe("the timeline", () => {
   });
 
   test("every moment of a section falls within it, so Next waits for all of it", () => {
-    for (const n of [6, 7, 15]) {
+    for (const n of [6, 7, 11, 12]) {
       for (const step of [1, 2, 3, 4] as const) {
         const plan = planSection(step, data(n, step))!;
         for (const beat of plan.beats) expect(beat.at).toBeLessThanOrEqual(plan.doneAt);
@@ -221,10 +221,12 @@ describe("the timeline", () => {
   test("how long the whole reveal plays, from the lights to the last Next", () => {
     const total = (n: number) =>
       ([1, 2, 3, 4] as const).reduce((sum, step) => sum + planSection(step, data(n, step))!.doneAt, 0);
-    // About 36 s for 6 players and 66 s for 15 (with one hooked player and a
+    // About 35 s for 6 players and 56 s for 11, the longest: it has a second
+    // Heartbreaker, and 12 does not (with one hooked player and a
     // full count each), plus however long the host waits before each Next.
-    expect(total(6)).toBe(36_400);
-    expect(total(15)).toBe(66_100);
+    expect(total(6)).toBe(35_000);
+    expect(total(11)).toBe(55_700);
+    expect(total(12)).toBe(47_800);
   });
 });
 
@@ -325,8 +327,8 @@ describe("the board's layout", () => {
     }
   });
 
-  test.each(SCREENS)("at %ix%i section 1 fits for 6 to 15 players, prints never too small", (width, height) => {
-    for (let n = 6; n <= 15; n++) {
+  test.each(SCREENS)("at %ix%i section 1 fits for 6 to 12 players, prints never too small", (width, height) => {
+    for (let n = 6; n <= GAME_CONFIG.maxPlayers; n++) {
       const layout = boardLayout({ width, height, bar: BAR }, n % 2 ? 2 : 1);
       const box = layout.panel;
       const pairCount = (n % 2 === 0 ? n - 2 : n - 3) / 2;
@@ -345,7 +347,7 @@ describe("the board's layout", () => {
   });
 
   test.each(SCREENS)("at %ix%i section 2 fits every true pair with its stamp", (width, height) => {
-    for (let pairsCount = 2; pairsCount <= 6; pairsCount++) {
+    for (let pairsCount = 2; pairsCount <= 5; pairsCount++) {
       const layout = boardLayout({ width, height, bar: BAR }, 1);
       const fit = pairsLayout(layout.panel, pairsCount, layout.compact);
       expect(fit.fits).toBe(true);
@@ -356,11 +358,11 @@ describe("the board's layout", () => {
     }
   });
 
-  test.each(SCREENS)("at %ix%i sections 3 and 4 fit: up to 12 hooked, or a full count with links standing", (width, height) => {
+  test.each(SCREENS)("at %ix%i sections 3 and 4 fit: up to 10 hooked, or a full count with links standing", (width, height) => {
     const layout = boardLayout({ width, height, bar: BAR }, 2);
     const cases = [
-      ...[0, 1, 2, 3, 6, 12].map((hooked) => [{ count: hooked, label: false, caption: true }]),
-      // A Heartbreaker: links standing, then victims, up to 5 of a target of 4.
+      ...[0, 1, 2, 3, 6, 10].map((hooked) => [{ count: hooked, label: false, caption: true }]),
+      // A Heartbreaker: links standing, then victims, up to 5: more than any target.
       ...[0, 2, 4].flatMap((standing) =>
         [0, 3, 5].map((victims) => [
           { count: standing, label: true },
@@ -378,8 +380,8 @@ describe("the board's layout", () => {
     }
   });
 
-  test.each(SCREENS)("at %ix%i the full map seats 6 to 15 with no print over another", (width, height) => {
-    for (let n = 6; n <= 15; n++) {
+  test.each(SCREENS)("at %ix%i the full map seats 6 to 12 with no print over another", (width, height) => {
+    for (let n = 6; n <= GAME_CONFIG.maxPlayers; n++) {
       const map = ringLayout(n, { w: width, h: height - 70 });
       const h = map.print * PRINT_RATIO + 24;
       const rects = map.prints.map((p) => ({ x: p.x, y: p.y, w: Math.max(p.w, 76), h }));

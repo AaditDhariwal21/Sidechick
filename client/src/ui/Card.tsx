@@ -69,26 +69,33 @@ const ART: Record<
     dots: "#5a78e8",
     picture: (
       <>
-        {/* Popcorn, spilling over */}
-        <path
-          d="M22 40 C16 30 26 22 32 27 C33 17 46 15 49 23 C54 14 67 17 67 26 C75 21 85 30 78 40 Z"
-          fill="#fff3c4"
+        {/* A film camera with its two reels, set clear of the corner picture */}
+        <path d="M74 65 L94 55 V88 L74 78 Z" fill="#ffc93c" {...inked} />
+        <rect
+          x="19"
+          y="54"
+          width="56"
+          height="36"
+          rx="6"
+          fill="#e8505b"
           {...inked}
         />
-        <path d="M22 40 L78 40 L71 93 L29 93 Z" fill="#fbf1f4" {...inked} />
+        <circle cx="34" cy="72" r="5.5" fill="#ffc93c" {...inked} />
         <path
-          d="M36 40 L39 93 M50 40 V93 M64 40 L61 93"
-          stroke="#e8505b"
-          strokeWidth="7"
+          d="M49 72 H63"
+          stroke="#fbf1f4"
+          strokeWidth="6"
+          strokeLinecap="round"
         />
-        <path d="M22 40 L78 40 L71 93 L29 93 Z" fill="none" {...inked} />
-        <circle
-          cx="84"
-          cy="56"
-          r="5"
-          fill="#fff3c4"
-          {...inked}
-          strokeWidth="2.5"
+        <circle cx="36" cy="38" r="15.5" fill="#fbf1f4" {...inked} />
+        <circle cx="68" cy="38" r="15.5" fill="#fbf1f4" {...inked} />
+        <path
+          d="M32.3 30.2 a3.7 3.7 0 1 0 7.4 0 a3.7 3.7 0 1 0 -7.4 0 M39.1 41.9 a3.7 3.7 0 1 0 7.4 0 a3.7 3.7 0 1 0 -7.4 0 M25.5 41.9 a3.7 3.7 0 1 0 7.4 0 a3.7 3.7 0 1 0 -7.4 0"
+          fill="#3d1a47"
+        />
+        <path
+          d="M64.3 30.2 a3.7 3.7 0 1 0 7.4 0 a3.7 3.7 0 1 0 -7.4 0 M71.1 41.9 a3.7 3.7 0 1 0 7.4 0 a3.7 3.7 0 1 0 -7.4 0 M57.5 41.9 a3.7 3.7 0 1 0 7.4 0 a3.7 3.7 0 1 0 -7.4 0"
+          fill="#3d1a47"
         />
       </>
     ),

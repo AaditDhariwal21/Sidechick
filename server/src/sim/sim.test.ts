@@ -9,7 +9,7 @@ import { findViolations } from "./invariants.js";
 import { runGame } from "./runGame.js";
 import { simulate } from "./simulate.js";
 
-const sizes = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const sizes = [6, 7, 8, 9, 10, 11, 12];
 
 describe("bot games", () => {
   test.each(sizes)("finish cleanly with %i players", (size) => {

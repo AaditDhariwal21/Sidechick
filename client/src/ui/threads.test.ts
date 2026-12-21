@@ -1,3 +1,4 @@
+import { GAME_CONFIG } from "@sidechick/shared";
 import { describe, expect, test } from "vitest";
 import { gridLayout } from "./layout";
 import {
@@ -8,7 +9,7 @@ import {
   type Point,
 } from "./threads";
 
-// Grids the game screen really makes for 14 other players: 3 columns on a
+// Grids the game screen really makes for a full room's other players: 3 columns on a
 // small phone, 4 on a larger one, and more on a laptop.
 const GRIDS: [string, number, number][] = [
   ["360x640", 336, 364],
@@ -17,7 +18,8 @@ const GRIDS: [string, number, number][] = [
   ["1366x650", 1318, 330],
   ["1920x1080", 1872, 640],
 ];
-const LINKS = [[4], [1, 5, 9], [0, 4, 6, 8, 11, 13], [0, 1, 2, 3, 4, 5]];
+const OTHERS = GAME_CONFIG.maxPlayers - 1;
+const LINKS = [[4], [1, 5, 9], [0, 4, 6, 8, 9, 10], [0, 1, 2, 3, 4, 5]];
 /** Half a thread's drawn width, with its dark edge. */
 const HALF = 2.3;
 
@@ -52,7 +54,7 @@ function drawn(line: Point[]): (readonly [Point, Point])[] {
 }
 
 describe.each(GRIDS)("a %s grid", (_, width, height) => {
-  const { columns, tile, gap } = gridLayout(width, height, 14);
+  const { columns, tile, gap } = gridLayout(width, height, OTHERS);
   const shape: GridShape = { columns, tile, gap, width, top: 4 };
 
   for (const targets of LINKS) {
@@ -64,7 +66,7 @@ describe.each(GRIDS)("a %s grid", (_, width, height) => {
         routes.inner.forEach((line, n) => {
           const target = routes.pins[n]!.target;
           for (const [a, b] of drawn(line)) {
-            for (let i = 0; i < 14; i++) {
+            for (let i = 0; i < OTHERS; i++) {
               const { meter, photo } = tileParts(shape, i);
               expect(overlap(a, b, meter), `meter ${i}`).toBeNull();
               const hit = overlap(a, b, photo);

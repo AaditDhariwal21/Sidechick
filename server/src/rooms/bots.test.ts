@@ -17,13 +17,13 @@ describe("adding bots", () => {
     expect(h.view(at(ids, 0))).toMatchObject({ botsAllowed: false, players: [{ isBot: false }] });
   });
 
-  test("is for the host, in the lobby, up to 15 players", () => {
+  test("is for the host, in the lobby, up to 12 players", () => {
     const { h, room, ids, host } = withBots(2, 5);
     expect(room.addBots(at(ids, 1), 1)).toBe("host_only");
-    expect(room.addBots(host, 9)).toBe("room_full");
-    expect(room.addBots(host, 8)).toBeNull();
-    expect(h.view(host).players).toHaveLength(15);
-    expect(new Set(h.view(host).players.map((p) => p.name)).size).toBe(15);
+    expect(room.addBots(host, 6)).toBe("room_full");
+    expect(room.addBots(host, 5)).toBeNull();
+    expect(h.view(host).players).toHaveLength(12);
+    expect(new Set(h.view(host).players.map((p) => p.name)).size).toBe(12);
     expect(room.start(host)).toBeNull();
     h.until(host, "roleReveal");
     expect(room.addBots(host, 1)).toBe("wrong_phase");
@@ -31,7 +31,7 @@ describe("adding bots", () => {
 });
 
 describe("bots in a game", () => {
-  test.each([6, 9, 15])("play a whole game of %i with one person", (size) => {
+  test.each([6, 9, 12])("play a whole game of %i with one person", (size) => {
     const { h, room, host } = withBots(1, size - 1);
     expect(room.start(host)).toBeNull();
     h.until(host, "reveal");

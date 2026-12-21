@@ -40,9 +40,6 @@ export const PEOPLE = {
   },
   ishaan: { id: "ishaan", name: "Ishaan", avatar: look(6, 0, 2, 0, 3) },
   sana: { id: "sana", name: "Sana", avatar: look(8, 1, 0, 1) },
-  omar: { id: "omar", name: "Omar", avatar: look(1, 2, 0, 0, 3) },
-  priya: { id: "priya", name: "Priya", avatar: look(3, 1, 2, 1) },
-  jay: { id: "jay", name: "Jay", avatar: look(9, 0, 1, 1) },
 } satisfies Record<string, { id: PlayerId; name: string; avatar: Avatar }>;
 
 type Person = (typeof PEOPLE)[keyof typeof PEOPLE];
@@ -91,7 +88,7 @@ export function HomeSample() {
 // --- Game -----------------------------------------------------------------------
 
 export interface GameOptions {
-  players: 6 | 10 | 15;
+  players: 6 | 10 | 12;
   /** Activity cards in the hand, before any are sent. */
   hand: 2 | 3 | 4 | 5;
   locked: boolean;
@@ -101,7 +98,7 @@ export interface GameOptions {
 }
 
 export const DEFAULT_GAME: GameOptions = {
-  players: 15,
+  players: 12,
   hand: 5,
   locked: false,
   links: 3,
@@ -118,13 +115,13 @@ const HAND_ORDER: Activity[] = [
   "fitness",
   "shopping",
 ];
-const METERS = [20, 0, 50, 70, 10, 30, 0, 80, 40, 60, 100, 10, 30, 0];
+const METERS = [20, 0, 50, 70, 10, 30, 0, 80, 40, 60, 100];
 /** Places in the grid, in name order, of the players you are linked with: spread over rows and columns. */
 const LINKED_AT = {
   0: [],
   1: [4],
   3: [1, 5, 9],
-  6: [0, 4, 6, 8, 11, 13],
+  6: [0, 4, 5, 6, 8, 10],
 } as const;
 
 function dealt({ hand, locked }: GameOptions): HandCard[] {

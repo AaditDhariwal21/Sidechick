@@ -9,7 +9,7 @@ test.each([
   // The space the grid gets at 360x640 and 390x844, after the code and buttons.
   [344, 400],
   [374, 600],
-])("all 15 fit in %ix%i at a readable size", (width, height) => {
+])("a full room fits in %ix%i at a readable size", (width, height) => {
   const { columns, tile } = lobbyLayout(width, height, places);
   const rows = Math.ceil(places / columns);
   expect(columns * tile + (columns - 1) * LOBBY_GAP.x).toBeLessThanOrEqual(

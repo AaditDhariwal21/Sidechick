@@ -267,7 +267,7 @@ describe("other roles", () => {
       role: "heartbreaker",
       favorites: null,
       partnerLeft: false,
-      victimProgress: { victims: ["eve"], target: 3 },
+      victimProgress: { victims: ["eve"], target: 2 },
       links: ["cat"],
       hand: ["movies", "games", "food"],
       used: { activities: [], targets: ["cat"], proposal: false, breakup: true },

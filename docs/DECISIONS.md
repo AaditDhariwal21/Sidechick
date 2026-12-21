@@ -146,7 +146,7 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
 - Role icon: one per role. Committed is a heart-shaped padlock, Sidechick a
   heart-shaped chick in sunglasses, and Heartbreaker a heart cracked by a
   hammer. All are drawn as one set: the same color, size, background, position
-  and weight, and clear at header size. Each phone draws only its own player's icon, and nothing else in
+  and weight. In the game header it is always blurred (see 2026-12-21). Each phone draws only its own player's icon, and nothing else in
   the game header differs by role (tested). Tapping it opens the role panel
   (Stage 6). This replaces the rule that the icon is the same for everyone.
 - The host tag shows only in the lobby. During the game the host's print looks
@@ -221,7 +221,7 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
   - Resizing or turning never loses the selected card, the scroll position or
     typed text.
   - Player grid: 3 columns on narrow phones, 4 from about 380 px wide, more as
-    space allows. At 1366x768 (about 1366x650 inside the browser) all 14 other
+    space allows. At 1366x768 (about 1366x650 inside the browser) all 11 other
     players fit without scrolling; smaller windows scroll.
   - Phones keep the card fan at the bottom center. Where a full hand of 7
     fits in one straight row at the cards' usual size (never under 80 px, the
@@ -236,7 +236,7 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
     a card back.
   - Home and reveal keep the phone design and are laid out for larger screens
     too.
-  - Check layouts with 15 players and 7 cards at 360x640, 390x844, 768x1024,
+  - Check layouts with 12 players and 7 cards at 360x640, 390x844, 768x1024,
     1024x768, 1366x650 and 1920x1080.
 - Player panel in the discussion: two clearly separate sections with headings,
   "Their meters" ("Your meters" on your own row) and "Your history with" the
@@ -291,10 +291,27 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
     its note and then Play again and Leave share one place in the bar, so the
     roles keep their room.
   - All the reveal's timings are in `client/src/game/revealConfig.ts`. About 30
-    to 40 seconds of animation with 6 players and 50 to 72 with 15, plus the
+    to 40 seconds of animation with 6 players and 41 to 61 with 11 or 12, plus the
     host's pauses.
   - The full final map, from the results screen, seats everyone round an
     ellipse: true pairs side by side, then the Sidechick and Heartbreakers.
     Tapping a photo lights its links and lists that player's final meters,
     highest first. On a phone it can be dragged when it is larger than the
     screen.
+
+## 2026-12-21, after the playtest of 2026-12-20 (13 players, then 11)
+
+- The role icon in the game header is blurred at all times, on every screen
+  size, so far that the roles look the same (measured in a browser test). A
+  soft disc, the same for every role, sits behind it. Tapping it still opens and
+  closes the role panel, which is unchanged and not blurred. Reason: neighbours
+  could see role logos.
+- A room holds 6 to 12 players (it was 15). The server refuses a 13th. The hand
+  sizes and role mix for 13 to 15 are gone; those for 6 to 12 are unchanged.
+  Reason: 13 players felt too chaotic.
+- A Heartbreaker needs 2 distinct victims with 6 to 9 players and 3 with 10 to
+  12 (it was 3 up to 9 and 4 from 10). The heartbreak line stays 70, and no
+  other Heartbreaker rule changes. Reason: real players link carefully, which
+  starves the Heartbreaker.
+- The movie card's picture is a film camera with two reels on top and no tripod.
+  Reason: popcorn read as food, and a film camera reads as going to the movies.

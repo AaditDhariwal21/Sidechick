@@ -1,6 +1,6 @@
 # Sidechick
 
-An in-person party game for 6-15 players who use their phones as controllers.
+An in-person party game for 6-12 players who use their phones as controllers.
 It is built one small task at a time.
 
 Read docs/GameDesignBrief.md and docs/DECISIONS.md before each task. DECISIONS
@@ -71,7 +71,7 @@ Applies to the whole site and every stage. Details are in docs/DECISIONS.md.
 - Touch, mouse and keyboard all work, and nothing depends on hover. Focus is
   clearly visible.
 - No text under 12 px.
-- Check with 15 players and 7 cards at 360x640, 390x844, 768x1024, 1024x768,
+- Check with 12 players and 7 cards at 360x640, 390x844, 768x1024, 1024x768,
   1366x650 and 1920x1080.
 
 ## Working rules

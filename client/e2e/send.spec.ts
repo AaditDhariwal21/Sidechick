@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// A phone: 360 by 640, touch, 15 players and 7 cards.
+// A phone: 360 by 640, touch, 12 players and 7 cards.
 test.use({
   viewport: { width: 360, height: 640 },
   hasTouch: true,
   isMobile: true,
 });
 
-const GAME = "/style.html?screen=game&players=15&hand=5&locked=false";
+const GAME = "/style.html?screen=game&players=12&hand=5&locked=false";
 
 const grid = (page: Page) => page.locator("ul").locator("..");
 const cards = (page: Page) => page.locator("[data-card]");
@@ -69,9 +69,9 @@ test("scrolling with a finger that starts on a player never sends the card", asy
   let scrolled = 0;
   for (const [id, dy] of [
     ["dev", -160],
-    ["jay", -120],
+    ["kabir", -120],
     ["leo", 90],
-    ["kabir", -150],
+    ["zoe", -150],
   ] as const) {
     const { x, y } = await centre(page, id);
     await swipe(page, x, y, dy);
