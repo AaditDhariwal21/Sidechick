@@ -1,6 +1,6 @@
 // What every round screen has: the header with the round, the timer, the menu
-// and your role icon. Each phase draws its own shell, so moving to the next
-// phase closes the role panel and the menu.
+// your role icon and Your Notes. Each phase draws its own shell, so moving to
+// the next phase closes whatever panel is open.
 
 import { GAME_CONFIG, type Avatar, type RoomView } from "@sidechick/shared";
 import {
@@ -12,12 +12,14 @@ import {
   type Ref,
 } from "react";
 import type { Notices } from "../../game/notices";
+import type { Person } from "../../game/players";
 import { secondsLeft } from "../../net/clock";
 import { useGame, useNow, useSession } from "../../state/context";
 import { errorMessage } from "../../state/messages";
 import { GameHeader } from "../../ui/GameHeader";
 import { GameMenu } from "../../ui/GameMenu";
 import { RolePanel } from "../../ui/RolePanel";
+import { YourNotesButton, YourNotesPanel } from "./YourNotes";
 
 export const NoticesContext = createContext<Notices | null>(null);
 
@@ -52,6 +54,7 @@ export function GameShell({
   pinRef,
   titleRef,
   titleHidden,
+  onPerson,
   children,
   className = "",
 }: {
@@ -62,6 +65,8 @@ export function GameShell({
   pinRef?: Ref<SVGSVGElement>;
   titleRef?: Ref<HTMLParagraphElement>;
   titleHidden?: boolean;
+  /** Discussion only: opens a player's panel from Your Notes. */
+  onPerson?(person: Person): void;
   children: ReactNode;
   className?: string;
 }) {
@@ -70,6 +75,8 @@ export function GameShell({
   const notices = useNotices();
   const [roleOpen, setRoleOpen] = useState(false);
   const closeRole = useCallback(() => setRoleOpen(false), []);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const closeNotes = useCallback(() => setNotesOpen(false), []);
   const { seconds, of } = useRoundTimer(view);
   const game = view.game;
   if (!game) return null;
@@ -107,11 +114,25 @@ export function GameShell({
                 onEndGame={() => void endGame()}
               />
             }
+            notes={<YourNotesButton onOpen={() => setNotesOpen(true)} />}
           />
         </div>
         {children}
       </div>
       {roleOpen && <RolePanel game={game} onClose={closeRole} />}
+      {notesOpen && (
+        <YourNotesPanel
+          view={view}
+          onClose={closeNotes}
+          onPerson={
+            onPerson &&
+            ((person) => {
+              closeNotes();
+              onPerson(person);
+            })
+          }
+        />
+      )}
     </div>
   );
 }

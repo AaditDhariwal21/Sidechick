@@ -1,7 +1,11 @@
 import type { PlayerView } from "@sidechick/shared";
 import { useEffect, useRef } from "react";
+import { ActivityCard } from "./Card";
 import { RoleIcon } from "./icons";
 import { activityName, compositionText, objective, ROLE_NAMES } from "./roles";
+
+/** A favorite's card: small, since two sit side by side. */
+const CLUE = "mx-auto w-17 sm:w-18";
 
 /**
  * Your role, on demand: closed unless you open it, so nobody reads it over your
@@ -67,10 +71,26 @@ export function RolePanel({
           </p>
 
           {favorites && (
-            <p className="mt-3">
-              You like <strong>{activityName(favorites.own)}</strong>. Your
-              partner likes <strong>{activityName(favorites.partner)}</strong>.
-            </p>
+            // Each favorite is the card itself, to match against your cards.
+            <div className="mt-4 grid grid-cols-2 gap-3 text-center leading-tight">
+              <figure>
+                <div data-clue="own" aria-hidden className={`${CLUE} -rotate-3`}>
+                  <ActivityCard activity={favorites.own} />
+                </div>
+                <figcaption className="mt-2">
+                  You like <strong>{activityName(favorites.own)}</strong>
+                </figcaption>
+              </figure>
+              <figure>
+                <div data-clue="partner" aria-hidden className={`${CLUE} rotate-3`}>
+                  <ActivityCard activity={favorites.partner} />
+                </div>
+                <figcaption className="mt-2">
+                  Your partner likes{" "}
+                  <strong>{activityName(favorites.partner)}</strong>
+                </figcaption>
+              </figure>
+            </div>
           )}
           {partnerLeft && (
             <p className="mt-3 -rotate-1 bg-marquee px-3 py-2 font-bold text-night">

@@ -318,7 +318,15 @@ function resolved(g: PlayerView) {
         { playerId: "p5", change: 10, meter: 10 },
       ],
     },
-    { playerId: "p2", changes: [{ playerId: "p1", change: 20, meter: 50 }] },
+    {
+      playerId: "p2",
+      changes: [
+        { playerId: "p1", change: 20, meter: 50 },
+        { playerId: "p3", change: -10, meter: 0 },
+        { playerId: "p4", change: 10, meter: 10 },
+        { playerId: "p5", change: 10, meter: 10 },
+      ],
+    },
     { playerId: "p3", changes: [] },
   ];
   g.history = [
@@ -334,10 +342,10 @@ const discussion = (over: Partial<RoomView> = {}) =>
     ...over,
   });
 
-test("the board: a row per player, signed changes, and the rest counted", () => {
+test("the board: your row, then one per player, signed changes, and the rest counted", () => {
   show(discussion());
   const rows = screen.getAllByRole("button", { name: /open meters and history/ });
-  expect(rows).toHaveLength(3);
+  expect(rows.map((row) => row.getAttribute("data-row"))).toEqual(["p1", "p2", "p3"]);
   expect(rows[0]!.className).toContain("is-mine");
   expect(rows[1]!.className).not.toContain("is-mine");
   expect(rows[0]!.textContent).toContain("+20");
@@ -374,23 +382,191 @@ test("a player's detail: public meters, then private history marked as yours alo
   expect(screen.getByRole("heading", { name: "Your history with Ben" })).toBeTruthy();
   expect(dialog.textContent).toContain("Only you can see this.");
   const text = dialog.textContent ?? "";
-  // Newest round first, two lines a round, no amounts.
-  expect(text.indexOf("Round 4")).toBeLessThan(text.indexOf("Round 2"));
-  expect(text).toContain('You sent "You and me?", accepted');
-  expect(text).toContain("Ben sent Food, you rejected");
-  expect(text).toContain("They're out");
+  expect(text).toContain("You sent 1 (1 accepted) · They sent 2 (0 accepted)");
+  // Newest round first, two rows a round, no amounts, no arrows.
+  expect(
+    within(dialog).getAllByRole("heading", { level: 4 }).map((h) => h.textContent),
+  ).toEqual(["Round 4", "Round 3", "Round 2", "Round 1"]);
+  expect(text).toContain('You sent "You and me?" — Accepted');
+  expect(text).toContain("They sent Food — Rejected");
+  expect(text).toContain('They sent "I\'m out." — Link over');
+  expect(text).not.toMatch(/[←-⇿➔-➿]/u);
   expect(text).not.toMatch(/[+−]\d/);
 
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("your own row shows only your public meters", () => {
+test("your own row shows only your public meters, with everyone", () => {
   show(discussion());
   fireEvent.click(screen.getByRole("button", { name: /^Ana \(you\)/ }));
   const dialog = screen.getByRole("dialog");
   expect(screen.getByRole("heading", { name: "Your meters" })).toBeTruthy();
+  expect(within(dialog).getAllByRole("meter").map((m) => m.getAttribute("aria-label"))).toEqual(
+    ["Ben", "Cy", "Di", "Ed", "Flo"].map((name) => `Meter with ${name}`),
+  );
   expect(dialog.textContent).not.toContain("history");
+  // No note on yourself.
+  expect(within(dialog).queryByRole("group")).toBeNull();
+});
+
+test("history rows: the card's own picture, a mark for the answer, and yours look different", () => {
+  show(discussion());
+  fireEvent.click(screen.getByRole("button", { name: /^Ben: open/ }));
+  const rows = [...document.querySelectorAll("[data-history] [data-entry]")];
+  const row = (words: string) => rows.find((r) => r.textContent!.startsWith(words))!;
+  const mine = row('You sent "You and me?"');
+  const theirs = row("They sent Food");
+  // The tick, the cross, and no mark for a card with no answer: each beside the
+  // card's picture.
+  expect(mine.querySelectorAll("svg")).toHaveLength(2);
+  expect(mine.querySelector(".text-frost")?.textContent).toContain("Accepted");
+  expect(theirs.querySelectorAll("svg")).toHaveLength(2);
+  expect(theirs.querySelector(".text-lipstick")?.textContent).toContain("Rejected");
+  expect(row('They sent "I\'m out."').querySelectorAll("svg")).toHaveLength(1);
+  expect([mine, theirs].map((r) => r.getAttribute("data-entry"))).toEqual(["mine", "theirs"]);
+  expect(mine.className).not.toBe(theirs.className);
+});
+
+// --- Your Notes -------------------------------------------------------------
+
+const openNotes = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Your Notes" }));
+  return screen.getByRole("dialog", { name: "Your Notes" });
+};
+const pill = (name: string) =>
+  screen.getByRole("button", { name: new RegExp(`^Your note on ${name}: `) });
+const lists = () => screen.queryAllByRole("listbox");
+const choose = (name: string, option: string) => {
+  fireEvent.click(pill(name));
+  fireEvent.click(within(lists()[0]!).getByRole("option", { name: option }));
+};
+
+test.each(["send", "accept", "discussion"] as const)(
+  "Your Notes opens in the %s phase: everyone else, alphabetical, and nothing is sent",
+  (stage) => {
+    const { wire } = show(stage === "discussion" ? discussion() : room(stage));
+    const panel = openNotes();
+    expect(panel.textContent).toContain("Only you can see this.");
+    // One pill each, empty at first.
+    expect(
+      within(panel).getAllByRole("button", { name: /^Your note on/ }).map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Ben", "Cy", "Di", "Ed", "Flo"].map((name) => `Your note on ${name}: none`));
+    expect(pill("Cy").textContent).toBe("—");
+    // Names lead to the player's panel only in the discussion.
+    expect(within(panel).queryAllByRole("button", { name: /open meters/ })).toHaveLength(
+      stage === "discussion" ? 5 : 0,
+    );
+    // Set, replaced, cleared. The list closes each time.
+    choose("Cy", "Partner?");
+    expect(pill("Cy").textContent).toBe("Partner?");
+    expect(lists()).toHaveLength(0);
+    choose("Cy", "Sidechick");
+    expect(pill("Cy").textContent).toBe("Sidechick");
+    expect(pill("Ben").textContent).toBe("—");
+    choose("Cy", "Clear");
+    expect(pill("Cy").textContent).toBe("—");
+    expect(wire.asked).toEqual([]);
+  },
+);
+
+test("the list follows your role, with Clear at the end, but the button is the same for everyone", () => {
+  const seen = (["committed", "sidechick", "heartbreaker"] as const).map((role) => {
+    show(room("send", (g) => (g.self = { ...sampleGame(role).self, hand: g.self.hand })));
+    const button = screen.getByRole("button", { name: "Your Notes" }).outerHTML;
+    openNotes();
+    fireEvent.click(pill("Ben"));
+    const words = screen.getAllByRole("option").map((o) => o.textContent);
+    cleanup();
+    return { button, words };
+  });
+  expect(new Set(seen.map((s) => s.button)).size).toBe(1);
+  expect(seen.map((s) => s.words)).toEqual([
+    ["Partner?", "Not my partner", "Sidechick", "Heartbreaker", "Clear"],
+    ["Committed", "Heartbreaker", "Clear"],
+    ["Committed", "Sidechick", "Heartbreaker", "Clear"],
+  ]);
+});
+
+test("each tag has a pill of its own color, and the empty one is neutral", () => {
+  show(room("send"));
+  openNotes();
+  const looks = [pill("Ben").className];
+  for (const tag of ["Partner?", "Not my partner", "Sidechick", "Heartbreaker"]) {
+    choose("Ben", tag);
+    looks.push(pill("Ben").className);
+  }
+  expect(new Set(looks).size).toBe(5);
+});
+
+test("one list at a time: a tap outside, or Escape, only closes it", () => {
+  show(discussion());
+  const panel = openNotes();
+  choose("Ben", "Sidechick");
+  const outside = [
+    () => fireEvent.click(pill("Cy")),
+    () => fireEvent.click(pill("Ben")),
+    // Not even Ben's panel, or closing the notes.
+    () => fireEvent.click(within(panel).getByRole("button", { name: /^Ben: open/ })),
+    () => fireEvent.click(panel.parentElement!),
+    () => fireEvent.keyDown(document.activeElement!, { key: "Escape" }),
+  ];
+  for (const tap of outside) {
+    fireEvent.click(pill("Ben"));
+    expect(lists()).toHaveLength(1);
+    expect(pill("Ben").getAttribute("aria-expanded")).toBe("true");
+    tap();
+    expect(lists()).toHaveLength(0);
+    expect(screen.getByRole("dialog", { name: "Your Notes" })).toBe(panel);
+    expect(pill("Ben").textContent).toBe("Sidechick");
+  }
+  // The next tap counts again.
+  fireEvent.click(pill("Cy"));
+  expect(lists()).toHaveLength(1);
+  expect(lists()[0]!.getAttribute("aria-label")).toBe("Your note on Cy");
+});
+
+test("a scroll that is still settling does not close the list", () => {
+  show(room("send"));
+  const panel = openNotes();
+  fireEvent.click(pill("Ben"));
+  fireEvent.scroll(within(panel).getByRole("list", { name: "Players" }).parentElement!);
+  expect(lists()).toHaveLength(1);
+});
+
+test("the list by keyboard: it opens on the tag you have, and the arrows go round", () => {
+  show(room("send"));
+  openNotes();
+  choose("Ben", "Heartbreaker");
+  fireEvent.click(pill("Ben"));
+  const at = () => document.activeElement!.textContent;
+  expect(at()).toBe("Heartbreaker");
+  fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+  expect(at()).toBe("Clear");
+  fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+  expect(at()).toBe("Partner?");
+  fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+  expect(at()).toBe("Clear");
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(document.activeElement).toBe(pill("Ben"));
+});
+
+test("the notes list and the player's panel are the same notes", () => {
+  show(discussion());
+  const panel = openNotes();
+  choose("Ben", "Heartbreaker");
+  // From the list to the player's panel, with the same tag and the history.
+  fireEvent.click(within(panel).getByRole("button", { name: /^Ben: open/ }));
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(screen.getByRole("heading", { name: "Your history with Ben" })).toBeTruthy();
+  expect(pill("Ben").textContent).toBe("Heartbreaker");
+  choose("Ben", "Not my partner");
+  fireEvent.keyDown(window, { key: "Escape" });
+  openNotes();
+  expect(pill("Ben").textContent).toBe("Not my partner");
+  fireEvent.keyDown(window, { key: "Escape" });
+  // Nowhere else.
+  expect(document.body.textContent).not.toContain("Not my partner");
 });
 
 // --- Cards you sent ---------------------------------------------------------
@@ -438,24 +614,46 @@ test("after the accept phase: each card you sent, who it went to, and its stamp"
   expect(screen.getByRole("timer").textContent).toBe("1:00");
 });
 
-test("a tap anywhere, or Escape, goes to the board on this phone only", () => {
+const onResults = () => screen.queryByRole("button", { name: "Skip to the board" }) !== null;
+
+test("only Skip to the board skips, on this phone only: not a tap elsewhere, nor a key", () => {
   const wire = fakeWire();
   show(results(), wire);
+  expect(document.body.textContent).not.toMatch(/tap anywhere/i);
   fireEvent.click(screen.getByRole("heading", { name: "Cards you sent" }));
+  fireEvent.click(document.body);
+  for (const key of ["Escape", "Enter", " "]) fireEvent.keyDown(window, { key });
+  expect(onResults()).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Skip to the board" }));
   expect(screen.getByRole("button", { name: "End discussion" })).toBeTruthy();
   expect(wire.asked).toEqual([]);
-
-  cleanup();
-  show(results());
-  fireEvent.keyDown(window, { key: "Escape" });
-  expect(screen.getByRole("button", { name: "End discussion" })).toBeTruthy();
 });
 
-test("the menu and role icon still work there, without skipping", () => {
-  show(results());
-  fireEvent.click(screen.getByRole("button", { name: "Your role" }));
-  expect(screen.getByRole("dialog")).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Cards you sent" })).toBeTruthy();
+test("closing a panel there never skips: a tap outside, the X or Escape; then the timer does", () => {
+  vi.useFakeTimers({ now: Date.now() });
+  try {
+    show(results());
+    for (const opener of ["Your role", "Your Notes"]) {
+      const closings = [
+        () => fireEvent.click(screen.getByRole("dialog").parentElement!),
+        () => fireEvent.click(screen.getByRole("button", { name: "Close" })),
+        () => fireEvent.keyDown(document.activeElement!, { key: "Escape" }),
+      ];
+      for (const close of closings) {
+        fireEvent.click(screen.getByRole("button", { name: opener }));
+        expect(screen.getByRole("dialog")).toBeTruthy();
+        close();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(onResults()).toBe(true);
+      }
+    }
+    act(() => vi.advanceTimersByTime(5900));
+    expect(onResults()).toBe(true);
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.getByRole("button", { name: "End discussion" })).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("a menu or panel opened there stays open when the board takes over", () => {
@@ -489,7 +687,7 @@ test("with nothing sent: a short message, then the board", () => {
 
 test("the board's Cards you sent opens this round's list again, closed by Escape or a tap outside", () => {
   show(results((g) => g.history.splice(3)));
-  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: "Skip to the board" }));
   fireEvent.click(screen.getByRole("button", { name: "Cards you sent" }));
   const dialog = screen.getByRole("dialog", { name: "Cards you sent" });
   expect(within(dialog).getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual([

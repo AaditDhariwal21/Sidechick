@@ -37,6 +37,16 @@ test.each(ROLES)("a %s's icon is always blurred, on small and large screens", (r
   expect(blurred.className).not.toMatch(/(hover|focus|active)[^ ]*:blur/);
 });
 
+test("over every role's icon lies the same heart, so the badge always shows", () => {
+  const covers = ROLES.map((role) => {
+    const html = header(role).querySelector("[data-role-cover]")!.outerHTML;
+    cleanup();
+    return html;
+  });
+  expect(covers[0]).toContain("<path");
+  expect(new Set(covers).size).toBe(1);
+});
+
 test.each(ROLES)("nothing beside a %s's icon names the role", (role) => {
   const element = header(role);
   const button = element.querySelector("button")!;

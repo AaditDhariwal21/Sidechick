@@ -9,8 +9,10 @@ import {
   type Profile,
   type RequestName,
   type Requests,
+  type RoomView,
   type Seat,
 } from "@sidechick/shared";
+import { gameKey, NO_NOTES, withTag, type NoteTag, type YourNotes } from "../game/yourNotes";
 import { clockOffset } from "../net/clock";
 import type { Wire } from "../net/connection";
 import type { Memory, SavedSeat } from "../net/storage";
@@ -48,6 +50,11 @@ export interface Session {
   /** Host only: the reveal's Next. `step` is the step being left. */
   revealNext(step: number): Promise<Result>;
   playAgain(): Promise<Result>;
+  /**
+   * Your Notes: sets a player's tag, or clears it with null. Kept on this phone;
+   * the server is never told.
+   */
+  note(player: PlayerId, tag: NoteTag | null): void;
 }
 
 /** Upper case, without spaces. Null if it cannot be a room code. */
@@ -67,8 +74,27 @@ export function createSession(
 ): Session {
   const set = store.setState;
 
+  /** Out of the room for good, so the notes go too. */
   function home(notice: string | null = null) {
-    set({ view: null, local: { screen: "home" }, notice });
+    memory.clearNotes();
+    set({ view: null, local: { screen: "home" }, notice, notes: NO_NOTES });
+  }
+
+  /**
+   * The notes that go with a view: what this phone has for the game being
+   * played, also after a refresh. With no game on (the lobby, before a new game
+   * or after Play again), the old ones are cleared.
+   */
+  function notesFor(view: RoomView): YourNotes {
+    const { notes } = store.getState();
+    const game = gameKey(view);
+    if (game === null) {
+      memory.clearNotes();
+      return NO_NOTES;
+    }
+    if (notes.game === game) return notes;
+    const saved = memory.notes();
+    return saved?.game === game ? saved : { game, tags: {} };
   }
 
   /** A seat was given: remember it, and the name and look that went with it. */
@@ -143,7 +169,11 @@ export function createSession(
           set({ link: "offline" });
         },
         state(view) {
-          set({ view, offset: clockOffset(view.serverNow, now()) });
+          set({
+            view,
+            offset: clockOffset(view.serverNow, now()),
+            notes: notesFor(view),
+          });
         },
         seatClosed(reason) {
           if (reason === "replaced")
@@ -227,5 +257,11 @@ export function createSession(
     endGame: () => act("game:end", {}),
     revealNext: (step) => act("reveal:next", { step }),
     playAgain: () => act("room:playAgain", {}),
+
+    note(player, tag) {
+      const notes = withTag(store.getState().notes, player, tag);
+      memory.saveNotes(notes);
+      set({ notes });
+    },
   };
 }

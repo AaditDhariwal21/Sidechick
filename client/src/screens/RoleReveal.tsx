@@ -1,6 +1,7 @@
 import type { RoomView } from "@sidechick/shared";
 import { progress, serverTime } from "../net/clock";
 import { useGame, useNow } from "../state/context";
+import { ActivityCard } from "../ui/Card";
 import { RoleIcon } from "../ui/icons";
 import { MysteryPhoto } from "../ui/MysteryPhoto";
 import { Photo } from "../ui/Photo";
@@ -92,10 +93,22 @@ export function RoleReveal({ view }: { view: RoomView }) {
           >
             <figure className="role-print">
               <Photo id="me" name={me.name} avatar={me.avatar} tilt={-4} />
+              {/* Committed: each favorite as the card itself, to look for among
+                  the cards you are sent. Its words are below. */}
+              {favorites && (
+                <div data-clue="own" aria-hidden className="role-clue rotate-3">
+                  <ActivityCard activity={favorites.own} />
+                </div>
+              )}
               <figcaption className="role-caption">{labels.me}</figcaption>
             </figure>
             <figure className="role-print">
               <MysteryPhoto id="them" tilt={4} />
+              {favorites && (
+                <div data-clue="partner" aria-hidden className="role-clue -rotate-3">
+                  <ActivityCard activity={favorites.partner} />
+                </div>
+              )}
               <figcaption className="role-caption">{labels.them}</figcaption>
             </figure>
           </ThreadLayer>

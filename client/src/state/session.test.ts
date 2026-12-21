@@ -8,6 +8,7 @@ import {
   fakeStorage,
   fakeWire,
   sampleView,
+  sampleGame,
   type FakeWire,
 } from "./testing";
 
@@ -17,7 +18,7 @@ const SEAT = { code: "ABCD", token: "tok-1", playerId: "p1" };
 function setup(prepare?: (memory: Memory) => void, now = () => 50_000) {
   const wire = fakeWire();
   const store = createGameStore();
-  const memory = createMemory(fakeStorage());
+  const memory = createMemory(fakeStorage(), "", fakeStorage());
   prepare?.(memory);
   const session = createSession(wire, store, memory, now);
   session.start();
@@ -273,4 +274,95 @@ test("the host's buttons send their requests", async () => {
     name: "lobby:addBots",
     payload: { count: 1 },
   });
+});
+
+// --- Your Notes -------------------------------------------------------------
+
+const playing = (over: Parameters<typeof sampleView>[0] = {}) =>
+  sampleView({ stage: "send", game: sampleGame("committed", 3), ...over });
+
+/** The same phone and tab, before and after a refresh. */
+function tab() {
+  const [device, session] = [fakeStorage(), fakeStorage()];
+  return {
+    session,
+    open() {
+      const wire = fakeWire();
+      const store = createGameStore();
+      const now = createSession(wire, store, createMemory(device, "", session));
+      now.start();
+      return { wire, session: now, tags: () => store.getState().notes.tags, state: wire.events!.state };
+    },
+  };
+}
+
+test("notes survive a refresh and a reconnect in the same game, and are never sent", () => {
+  const phone = tab();
+  const before = phone.open();
+  before.state(playing());
+  before.session.note("p2", "partner");
+  before.session.note("p3", "sidechick");
+  before.wire.events!.disconnect();
+  before.state(playing({ stage: "discussion" }));
+  expect(before.tags()).toEqual({ p2: "partner", p3: "sidechick" });
+  expect(before.wire.asked).toEqual([]);
+
+  const after = phone.open();
+  expect(after.tags()).toEqual({});
+  after.state(playing());
+  expect(after.tags()).toEqual({ p2: "partner", p3: "sidechick" });
+  after.session.note("p2", null);
+  expect(after.tags()).toEqual({ p3: "sidechick" });
+  // Cleared for good, not only on screen.
+  const later = phone.open();
+  later.state(playing());
+  expect(later.tags()).toEqual({ p3: "sidechick" });
+});
+
+test("notes from another room or seat are not shown", () => {
+  const phone = tab();
+  const before = phone.open();
+  before.state(playing());
+  before.session.note("p2", "partner");
+  const elsewhere = phone.open();
+  elsewhere.state(playing({ code: "WXYZ" }));
+  expect(elsewhere.tags()).toEqual({});
+});
+
+test("Play again with the same code clears the notes, also for a phone that refreshed", () => {
+  const phone = tab();
+  const { state, session, tags } = phone.open();
+  state(playing());
+  session.note("p2", "partner");
+  // Back to the lobby, and into the next game: same code, same players.
+  state(sampleView({ stage: "lobby" }));
+  expect(tags()).toEqual({});
+  expect(phone.session.data.size).toBe(0);
+  state(playing({ stage: "roleReveal" }));
+  expect(tags()).toEqual({});
+  const again = phone.open();
+  again.state(playing());
+  expect(again.tags()).toEqual({});
+});
+
+test("leaving, or losing the seat, clears the notes", async () => {
+  for (const out of ["leave", "closed"] as const) {
+    const phone = tab();
+    const { wire, state, session, tags } = phone.open();
+    state(playing());
+    session.note("p2", "partner");
+    if (out === "leave") await session.leave();
+    else wire.events!.seatClosed("room_closed");
+    expect(tags()).toEqual({});
+    expect(phone.session.data.size).toBe(0);
+  }
+});
+
+test("a seat opened in another tab keeps this tab's notes, in case it comes back", () => {
+  const { wire, state, session, tags } = tab().open();
+  state(playing());
+  session.note("p2", "partner");
+  wire.events!.seatClosed("replaced");
+  state(playing());
+  expect(tags()).toEqual({ p2: "partner" });
 });

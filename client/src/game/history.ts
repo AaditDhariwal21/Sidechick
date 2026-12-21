@@ -9,12 +9,26 @@ import {
   type SentCard,
 } from "@sidechick/shared";
 
+/** What came of a card, in words, with its mark and its color. */
+export interface HistoryResult {
+  text: string;
+  mark: "tick" | "cross" | null;
+  ink: "frost" | "lipstick" | "paper" | "mist";
+}
+
+export interface HistoryEntry {
+  /** Whether you sent it. */
+  mine: boolean;
+  /** "You sent" or "They sent". */
+  who: string;
+  /** Null when nothing was sent that way in the round. */
+  sent: { card: Card; name: string; result: HistoryResult } | null;
+}
+
 export interface HistoryRound {
   round: number;
-  /** You to them. */
-  mine: string;
-  /** Them to you. */
-  theirs: string;
+  /** You to them, then them to you. */
+  entries: HistoryEntry[];
 }
 
 const cardName = (card: Card) =>
@@ -22,55 +36,52 @@ const cardName = (card: Card) =>
     ? GAME_CONFIG.activities[card.activity].name
     : `"${GAME_CONFIG.specialCards[card.kind].line}"`;
 
-/** What came of a card, as the sender (`you`) or the receiver (`them`) says it. */
-function answer(card: SentCard, by: "them" | "you"): string {
-  switch (card.outcome) {
-    case "accepted":
-      return by === "you" ? "you accepted" : "accepted";
-    case "rejected":
-      return by === "you" ? "you rejected" : "rejected";
-    case "void":
-      return "didn't count";
-    default:
-      return "waiting";
-  }
-}
+/** A card nobody answered in time is already "rejected" in the server's view. */
+const RESULTS: Record<SentCard["outcome"], HistoryResult> = {
+  accepted: { text: "Accepted", mark: "tick", ink: "frost" },
+  rejected: { text: "Rejected", mark: "cross", ink: "lipstick" },
+  // "I'm out." has no answer: the link is simply over.
+  applied: { text: "Link over", mark: null, ink: "paper" },
+  // Someone left before the round was resolved.
+  void: { text: "Didn't count", mark: null, ink: "mist" },
+  pending: { text: "Waiting", mark: null, ink: "mist" },
+};
 
-/** "You sent Movies, accepted", "You're out", or "You sent —". */
-export function mineLine(card: SentCard | undefined): string {
-  if (!card) return "You sent —";
-  if (card.card.kind === "breakup") return "You're out";
-  return `You sent ${cardName(card.card)}, ${answer(card, "them")}`;
-}
+const entry = (mine: boolean, card: SentCard | undefined): HistoryEntry => ({
+  mine,
+  who: mine ? "You sent" : "They sent",
+  sent: card
+    ? { card: card.card, name: cardName(card.card), result: RESULTS[card.outcome] }
+    : null,
+});
 
-/** "Riya sent Food, you rejected", "They're out", or "Riya sent —". */
-export function theirsLine(name: string, card: SentCard | undefined): string {
-  if (!card) return `${name} sent —`;
-  if (card.card.kind === "breakup") return "They're out";
-  return `${name} sent ${cardName(card.card)}, ${answer(card, "you")}`;
-}
+/** The cards between you and `other`, in both directions. */
+const between = (game: PlayerView, other: PlayerId) => ({
+  mine: game.history.filter((c) => c.from === game.playerId && c.to === other),
+  theirs: game.history.filter((c) => c.from === other && c.to === game.playerId),
+});
 
 /**
- * Two lines per round, newest round first, from round 1 to the current one.
+ * Two entries per round, newest round first, from round 1 to the current one.
  * Only rounds already resolved: the history is shown in the discussion.
  */
-export function historyWith(
-  game: PlayerView,
-  other: PlayerId,
-  otherName: string,
-): HistoryRound[] {
-  const me = game.playerId;
-  const rounds: HistoryRound[] = [];
-  for (let round = game.round; round >= 1; round--) {
-    const cards = game.history.filter((c) => c.round === round);
-    rounds.push({
-      round,
-      mine: mineLine(cards.find((c) => c.from === me && c.to === other)),
-      theirs: theirsLine(
-        otherName,
-        cards.find((c) => c.from === other && c.to === me),
-      ),
-    });
-  }
-  return rounds;
+export function historyWith(game: PlayerView, other: PlayerId): HistoryRound[] {
+  const { mine, theirs } = between(game, other);
+  return Array.from({ length: game.round }, (_, i) => game.round - i).map((round) => ({
+    round,
+    entries: [
+      entry(true, mine.find((c) => c.round === round)),
+      entry(false, theirs.find((c) => c.round === round)),
+    ],
+  }));
+}
+
+/** "You sent 4 (3 accepted)" and "They sent 2 (2 accepted)". */
+export function historySummary(game: PlayerView, other: PlayerId): [string, string] {
+  const { mine, theirs } = between(game, other);
+  const count = (who: string, cards: SentCard[]) => {
+    const accepted = cards.filter((c) => c.outcome === "accepted").length;
+    return `${who} sent ${cards.length}${cards.length > 0 ? ` (${accepted} accepted)` : ""}`;
+  };
+  return [count("You", mine), count("They", theirs)];
 }

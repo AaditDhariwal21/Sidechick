@@ -10,8 +10,13 @@ import {
   useState,
   type MouseEvent,
 } from "react";
-import { boardEntries, signed, type BoardEntry } from "../../game/board";
-import { historyWith } from "../../game/history";
+import { boardEntries, isMine, signed, type BoardEntry } from "../../game/board";
+import {
+  historySummary,
+  historyWith,
+  type HistoryEntry,
+  type HistoryResult,
+} from "../../game/history";
 import { metersOf, type Person } from "../../game/players";
 import { sentLines, type SentLine } from "../../game/sent";
 import { serverTime } from "../../net/clock";
@@ -19,13 +24,15 @@ import { useGame, useSession } from "../../state/context";
 import { errorMessage } from "../../state/messages";
 import { AwayLine } from "../../ui/AwayTag";
 import { Button } from "../../ui/Button";
+import { CardThumb } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
-import { LockIcon } from "../../ui/icons";
+import { CrossIcon, LockIcon, TickIcon } from "../../ui/icons";
 import { Meter } from "../../ui/Meter";
 import { Photo } from "../../ui/Photo";
 import { useSteadyTap } from "../../ui/useSteadyTap";
 import { GameShell, useNotices } from "./GameShell";
 import { SENT_TITLE, SentCardsButton, SentList } from "./SentCards";
+import { PlayerNote } from "./YourNotes";
 
 export function Discussion({ view }: { view: RoomView }) {
   const lines = sentLines(view);
@@ -35,18 +42,23 @@ export function Discussion({ view }: { view: RoomView }) {
   const [skipped, setSkipped] = useState(false);
   const skip = useCallback(() => setSkipped(true), []);
   const results = showing && !skipped;
+  // A player's panel opens from their row on the board, or from Your Notes.
+  const [person, setPerson] = useState<Person | null>(null);
+  const closePerson = useCallback(() => setPerson(null), []);
   // One header for both, so a menu or panel opened during the results stays
   // open when the board takes over.
   return (
     <GameShell
       view={view}
-      prompt={results ? "Tap anywhere to skip" : "Talk it over"}
+      prompt={results ? "" : "Talk it over"}
+      onPerson={setPerson}
     >
       {results ? (
         <Results lines={lines} onSkip={skip} />
       ) : (
-        <Board view={view} lines={lines} />
+        <Board view={view} lines={lines} onOpen={setPerson} />
       )}
+      {person && <PlayerDetail view={view} person={person} onClose={closePerson} />}
     </GameShell>
   );
 }
@@ -72,43 +84,24 @@ function useUntil(until: number | null): boolean {
 /** With no cards sent, the message shows this long before the board. */
 export const NOTHING_SENT_MS = 2000;
 
-const SKIP_KEYS = new Set(["Enter", " ", "Escape"]);
-
 /**
- * How each card you sent did, one line after another. A tap or click anywhere,
- * or Enter, Space or Escape, goes straight to the board.
+ * How each card you sent did, one line after another. The button at the bottom
+ * goes straight to the board. Nothing else skips, so a tap that closes a panel
+ * never does.
  */
 function Results({ lines, onSkip }: { lines: SentLine[]; onSkip(): void }) {
   const title = useId();
+  const nothing = lines.length === 0;
   useEffect(() => {
-    // Not the header's own buttons, nor anything they open.
-    const own = (target: EventTarget | null) =>
-      target instanceof Element &&
-      target.closest("button, a, input, [role=dialog], [role=menu]") !== null;
-    const onClick = (event: globalThis.MouseEvent) => {
-      if (!own(event.target)) onSkip();
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (!SKIP_KEYS.has(event.key) || own(event.target)) return;
-      if (document.querySelector("[role=dialog]")) return;
-      event.preventDefault();
-      onSkip();
-    };
-    document.addEventListener("click", onClick);
-    window.addEventListener("keydown", onKey);
-    const timer =
-      lines.length === 0 ? setTimeout(onSkip, NOTHING_SENT_MS) : undefined;
-    return () => {
-      document.removeEventListener("click", onClick);
-      window.removeEventListener("keydown", onKey);
-      clearTimeout(timer);
-    };
-  }, [onSkip, lines.length]);
+    if (!nothing) return;
+    const timer = setTimeout(onSkip, NOTHING_SENT_MS);
+    return () => clearTimeout(timer);
+  }, [onSkip, nothing]);
 
   return (
     <section
       aria-labelledby={title}
-      className="flex min-h-0 flex-1 cursor-pointer flex-col items-center overflow-y-auto pt-3 pb-2"
+      className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto pt-3 pb-2"
     >
       <h2
         id={title}
@@ -116,7 +109,7 @@ function Results({ lines, onSkip }: { lines: SentLine[]; onSkip(): void }) {
       >
         {SENT_TITLE}
       </h2>
-      {lines.length === 0 ? (
+      {nothing ? (
         <p className="mt-6 text-center text-lead text-mist">
           You didn&rsquo;t send any cards
         </p>
@@ -126,7 +119,7 @@ function Results({ lines, onSkip }: { lines: SentLine[]; onSkip(): void }) {
       <button
         type="button"
         onClick={onSkip}
-        className="mt-auto shrink-0 rounded-full px-4 pt-3 pb-1 text-caption font-bold text-mist underline underline-offset-4"
+        className="mt-auto shrink-0 rounded-full px-4 pt-3 pb-1 text-lead font-bold text-mist underline underline-offset-4"
       >
         Skip to the board
       </button>
@@ -136,11 +129,17 @@ function Results({ lines, onSkip }: { lines: SentLine[]; onSkip(): void }) {
 
 // --- The board --------------------------------------------------------------------
 
-function Board({ view, lines }: { view: RoomView; lines: SentLine[] }) {
+function Board({
+  view,
+  lines,
+  onOpen,
+}: {
+  view: RoomView;
+  lines: SentLine[];
+  onOpen(person: Person): void;
+}) {
   const scroller = useRef<HTMLDivElement>(null);
   const tap = useSteadyTap(scroller);
-  const [open, setOpen] = useState<Person | null>(null);
-  const close = useCallback(() => setOpen(null), []);
   const entries = boardEntries(view);
 
   return (
@@ -163,15 +162,14 @@ function Board({ view, lines }: { view: RoomView; lines: SentLine[] }) {
             <li key={entry.person.id}>
               <BoardRow
                 entry={entry}
-                mine={entry.person.id === view.playerId}
-                onOpen={(event) => tap.steady(event) && setOpen(entry.person)}
+                mine={isMine(view, entry.person.id)}
+                onOpen={(event) => tap.steady(event) && onOpen(entry.person)}
               />
             </li>
           ))}
         </ul>
       </div>
       <EndDiscussion view={view} />
-      {open && <PlayerDetail view={view} person={open} onClose={close} />}
     </>
   );
 }
@@ -296,6 +294,10 @@ function EndDiscussion({ view }: { view: RoomView }) {
 
 // --- Player detail ----------------------------------------------------------------
 
+/**
+ * One other player: your note on them, their public meters, and your history.
+ * From your own row: only your meters with everyone.
+ */
 function PlayerDetail({
   view,
   person,
@@ -306,27 +308,33 @@ function PlayerDetail({
   onClose(): void;
 }) {
   const game = view.game!;
-  const mine = person.id === view.playerId;
+  const mine = isMine(view, person.id);
   const meters = metersOf(view, person.id);
-  const rounds = mine ? [] : historyWith(game, person.id, person.name);
+  const [yours, theirs] = historySummary(game, person.id);
   return (
     <Dialog
-      wide
+      wide="extra"
       scrolls={false}
       onClose={onClose}
       label={mine ? "Your meters" : `${person.name}: meters and history`}
       title={
         <span className="flex items-center gap-3">
           <Photo {...person} tilt={-3} className="w-12 shrink-0" />
-          {mine ? "You" : person.name}
+          <span className="min-w-0 truncate">{mine ? "You" : person.name}</span>
         </span>
       }
     >
+      {!mine && (
+        <div className="mb-3 flex shrink-0 items-center gap-3">
+          <span className="text-[18px] font-bold sm:text-[21px]">Your note</span>
+          <PlayerNote view={view} person={person} />
+        </div>
+      )}
       {/* Each part scrolls on its own if it must; its heading stays put. The
           history gets the room, so all ten rounds can be read. */}
       <section
         aria-labelledby="detail-meters"
-        className={`flex min-h-0 flex-col ${mine ? "" : "max-h-[38dvh] shrink-0"}`}
+        className={`flex min-h-0 flex-col ${mine ? "" : "max-h-[max(8rem,38dvh-6rem)] shrink-0"}`}
       >
         <h3 id="detail-meters" className="shrink-0 font-display text-lead">
           {mine ? "Your meters" : "Their meters"}
@@ -348,7 +356,7 @@ function PlayerDetail({
       {!mine && (
         <section
           aria-labelledby="detail-history"
-          className="mt-4 flex min-h-[9rem] flex-1 flex-col border-t-2 border-velvet-light pt-4"
+          className="mt-3 flex min-h-[9rem] flex-1 flex-col border-t-2 border-velvet-light pt-3"
         >
           <h3 id="detail-history" className="shrink-0 font-display text-lead">
             Your history with {person.name}
@@ -357,24 +365,71 @@ function PlayerDetail({
             <LockIcon className="w-3.5 shrink-0" />
             Only you can see this.
           </p>
+          <p data-summary className="mt-1 shrink-0 text-caption font-bold">
+            {/* On a narrow screen it breaks between the two, never inside one. */}
+            <span className="whitespace-nowrap">{yours}</span> ·{" "}
+            <span className="whitespace-nowrap">{theirs}</span>
+          </p>
           <ol
             data-history
             tabIndex={0}
             aria-label={`Rounds with ${person.name}`}
-            className="mt-2 min-h-0 space-y-2 overflow-y-auto overscroll-contain pr-1"
+            className="mt-2 min-h-0 space-y-2.5 overflow-y-auto overscroll-contain pr-1"
           >
-            {rounds.map((round) => (
-              <li key={round.round} className="bg-night/50 px-3 py-2">
-                <p className="text-caption font-bold text-mist">
-                  Round {round.round}
-                </p>
-                <p>{round.mine}</p>
-                <p>{round.theirs}</p>
+            {historyWith(game, person.id).map(({ round, entries }) => (
+              <li key={round}>
+                <h4 className="text-caption font-bold text-mist">Round {round}</h4>
+                <ul className="mt-1 flex flex-wrap gap-1">
+                  {entries.map((entry) => (
+                    <HistoryRow key={entry.who} entry={entry} />
+                  ))}
+                </ul>
               </li>
             ))}
           </ol>
         </section>
       )}
     </Dialog>
+  );
+}
+
+const INKS: Record<HistoryResult["ink"], string> = {
+  frost: "text-frost",
+  lipstick: "text-lipstick",
+  paper: "text-paper",
+  mist: "text-mist",
+};
+
+/**
+ * "You sent [card] Movies — [tick] Accepted". The words say who sent it; the
+ * lighter band and paper edge of your own cards only help to scan. Nothing sent
+ * is a short quiet row.
+ */
+function HistoryRow({ entry: { mine, who, sent } }: { entry: HistoryEntry }) {
+  const side = mine ? "mine" : "theirs";
+  if (!sent)
+    return (
+      <li data-entry={side} className="pr-2 pl-3 text-caption text-mist">
+        {who} —
+      </li>
+    );
+  const { text, mark, ink } = sent.result;
+  const Mark = mark === "tick" ? TickIcon : mark === "cross" ? CrossIcon : null;
+  return (
+    <li
+      data-entry={side}
+      className={`flex w-full flex-wrap items-center gap-x-1.5 rounded-[3px] border-l-4 py-1 pr-2 pl-2 text-[14px] leading-tight ${
+        mine ? "border-paper bg-paper/15" : "border-velvet-light bg-night/50"
+      }`}
+    >
+      <span className="w-[4.1rem] shrink-0">{who}</span>{" "}
+      <CardThumb card={sent.card} className="mr-1 w-5 shrink-0" />
+      <span className="font-bold">{sent.name}</span>{" "}
+      <span className={`flex items-center gap-1 font-bold whitespace-nowrap ${INKS[ink]}`}>
+        <span className="text-mist">—</span>{" "}
+        {Mark && <Mark className="w-3.5 shrink-0" />}
+        {text}
+      </span>
+    </li>
   );
 }

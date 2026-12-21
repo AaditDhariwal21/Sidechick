@@ -1,5 +1,6 @@
 // What this phone remembers between visits: the player's name and avatar, and
-// the private token of their seat. The token is never shown or logged.
+// the private token of their seat. The token is never shown or logged. "Your
+// Notes" are kept too, but only as long as the tab is open.
 //
 // Storage can be missing (private browsing, blocked cookies) or hold anything
 // at all, so every read is checked and every failure falls back to memory.
@@ -10,6 +11,7 @@ import {
   type Avatar,
   type Profile,
 } from "@sidechick/shared";
+import { readNotes, type YourNotes } from "../game/yourNotes";
 
 /** The seat in a room. `active`: try to get back to it when the page opens. */
 export interface SavedSeat {
@@ -18,7 +20,7 @@ export interface SavedSeat {
   active: boolean;
 }
 
-/** The parts of localStorage this file uses, so tests can pass their own. */
+/** The parts of a browser storage this file uses, so tests can pass their own. */
 export type KeyValue = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 function memory(): KeyValue {
@@ -30,10 +32,10 @@ function memory(): KeyValue {
   };
 }
 
-/** localStorage if it works, or a stand-in that forgets on reload. */
-function deviceStorage(): KeyValue {
+/** The browser's own storage if it works, or a stand-in that forgets on reload. */
+function deviceStorage(kind: "localStorage" | "sessionStorage"): KeyValue {
   try {
-    const store = window.localStorage;
+    const store = window[kind];
     const probe = "sidechick:probe";
     store.setItem(probe, probe);
     store.removeItem(probe);
@@ -109,37 +111,46 @@ export interface Memory {
   saveSeat(seat: SavedSeat): void;
   /** Stop trying to return to the seat, but keep its token for next time. */
   deactivate(): void;
+  /** Your Notes, as last saved in this tab. */
+  notes(): YourNotes | null;
+  saveNotes(notes: YourNotes): void;
+  clearNotes(): void;
 }
 
 /**
  * The phone's memory. `scope` keeps several players apart in one browser, for
- * testing with a tab per player.
+ * testing with a tab per player. `tab` lasts as long as the tab: it holds Your
+ * Notes.
  */
 export function createMemory(
-  store: KeyValue = deviceStorage(),
+  store: KeyValue = deviceStorage("localStorage"),
   scope = "",
+  tab: KeyValue = deviceStorage("sessionStorage"),
 ): Memory {
   const key = (name: string) => `sidechick:${name}${scope && `:${scope}`}`;
-  const read = <T>(name: string, check: (value: unknown) => T | null) => {
+  const read = <T>(name: string, check: (value: unknown) => T | null, from = store) => {
     try {
-      const raw = store.getItem(key(name));
+      const raw = from.getItem(key(name));
       if (raw === null) return null;
       const value = check(JSON.parse(raw));
       // Something unreadable: forget it rather than trip over it every time.
-      if (value === null) store.removeItem(key(name));
+      if (value === null) from.removeItem(key(name));
       return value;
     } catch {
-      try {
-        store.removeItem(key(name));
-      } catch {
-        // Nothing more can be done.
-      }
+      remove(name, from);
       return null;
     }
   };
-  const write = (name: string, value: unknown) => {
+  const remove = (name: string, from: KeyValue) => {
     try {
-      store.setItem(key(name), JSON.stringify(value));
+      from.removeItem(key(name));
+    } catch {
+      // Nothing more can be done.
+    }
+  };
+  const write = (name: string, value: unknown, to = store) => {
+    try {
+      to.setItem(key(name), JSON.stringify(value));
     } catch {
       // Full or blocked: the game still works, it just forgets on reload.
     }
@@ -158,5 +169,8 @@ export function createMemory(
       const seat = read("seat", readSeat);
       if (seat) write("seat", { ...seat, active: false });
     },
+    notes: () => read("notes", readNotes, tab),
+    saveNotes: (notes) => write("notes", notes, tab),
+    clearNotes: () => remove("notes", tab),
   };
 }

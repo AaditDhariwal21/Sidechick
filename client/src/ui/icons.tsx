@@ -132,6 +132,36 @@ export function RoleIcon({ role, className }: IconProps & { role: Role }) {
   );
 }
 
+/** The heart that covers the role icon in the header: the same for every role. */
+export function HeartIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <path d={BIG_HEART} className="fill-paper" />
+    </svg>
+  );
+}
+
+/** Your Notes: a page with two tagged lines. */
+export function NotesIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path
+        d="M5 3.5 H19 V15 L13.5 20.5 H5 Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9 8.5 H15 M9 13 H12"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 /** Accepted, or yes: a heavy tick. */
 export function TickIcon({ className }: IconProps) {
   return (

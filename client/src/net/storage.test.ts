@@ -130,3 +130,20 @@ test("each test player in one browser has their own memory", () => {
   expect(createMemory(storage).seat()).toBeNull();
   expect(createMemory(storage, "1").seat()).toEqual(SEAT);
 });
+
+test("Your Notes are kept for the tab only, and anything unreadable in them is dropped", () => {
+  const [device, tab] = [fakeStorage(), fakeStorage()];
+  const memory = createMemory(device, "", tab);
+  const notes = { game: "ABCD:p1", tags: { p2: "partner" as const } };
+  memory.saveNotes(notes);
+  expect(device.data.size).toBe(0);
+  expect(createMemory(device, "", tab).notes()).toEqual(notes);
+  memory.clearNotes();
+  expect(memory.notes()).toBeNull();
+
+  tab.setItem("sidechick:notes", JSON.stringify({ game: "ABCD:p1", tags: { p2: "best", p3: 4, p4: "sidechick" } }));
+  expect(memory.notes()).toEqual({ game: "ABCD:p1", tags: { p4: "sidechick" } });
+  tab.setItem("sidechick:notes", "nonsense");
+  expect(memory.notes()).toBeNull();
+  expect(tab.data.size).toBe(0);
+});

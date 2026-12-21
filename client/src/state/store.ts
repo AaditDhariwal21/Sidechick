@@ -3,6 +3,7 @@
 
 import type { RoomView } from "@sidechick/shared";
 import { createStore } from "zustand/vanilla";
+import { NO_NOTES, type YourNotes } from "../game/yourNotes";
 
 /**
  * connecting: not connected yet since the page opened. offline: connected
@@ -33,6 +34,8 @@ export interface GameState {
   local: Local;
   /** Told on the home screen, such as why you left a room. */
   notice: string | null;
+  /** "Your Notes" for the game being played. Only ever on this phone. */
+  notes: YourNotes;
 }
 
 export const createGameStore = (start: Partial<GameState> = {}) =>
@@ -42,6 +45,7 @@ export const createGameStore = (start: Partial<GameState> = {}) =>
     offset: 0,
     local: { screen: "home" },
     notice: null,
+    notes: NO_NOTES,
     ...start,
   }));
 

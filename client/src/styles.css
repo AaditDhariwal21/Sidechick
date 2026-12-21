@@ -724,11 +724,44 @@
 .role-print {
   width: min(43cqw, calc((100cqh - 3.5rem) / 1.19));
 }
+/* A Committed player's two favorites: a small card at the bottom edge of each
+   print, clear of the name. They hang into the free space below, so the prints
+   sit where every other role's do. On a short screen the prints move up only as
+   far as they must, then get smaller. */
+.role-prints:has([data-clue]) .role-print {
+  --print: min(
+    43cqw,
+    (100cqh - 3.5rem) / 1.7,
+    (100cqh - 3.5rem - 96px) / 1.15
+  );
+  --card: max(68px, 0.38 * var(--print));
+  --hang: (1.4 * var(--card) - 0.01 * var(--print));
+  /* A print is 1.19 times as tall as it is wide, its caption at most 3.5rem. */
+  --drop: min(
+    var(--hang),
+    100cqh - 1.19 * var(--print) - 3.5rem - var(--hang)
+  );
+  width: var(--print);
+  /* A narrower print keeps to the middle of its column. */
+  margin-inline: calc((43cqw - var(--print)) / 2);
+}
+.role-clue {
+  position: relative;
+  z-index: 2;
+  width: var(--card);
+  margin: calc(-0.01 * var(--print)) auto calc(-1 * var(--drop));
+}
 .role-caption {
   margin-top: 0.85rem;
   text-align: center;
   font-weight: 700;
   line-height: 1.25;
+}
+/* Under a card, a caption keeps its full column when the print is narrower. */
+.role-clue ~ .role-caption {
+  position: relative;
+  top: var(--drop);
+  margin-inline: calc((var(--print) - 43cqw) / 2);
 }
 .role-objective {
   font-size: var(--text-lead);

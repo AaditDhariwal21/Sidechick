@@ -181,6 +181,9 @@ function checkNoSecrets(page: Page) {
   }
 }
 
+/** Your Notes, as kept in the tab. */
+const savedNotes = (page: Page) => page.evaluate(() => sessionStorage.getItem("sidechick:notes"));
+
 // --- A whole game -----------------------------------------------------------------
 
 test("a full 10-round game with bots, to the reveal and back to the lobby", async ({
@@ -207,6 +210,25 @@ test("a full 10-round game with bots, to the reveal and back to the lobby", asyn
     await acceptAll(ana);
     if (n < 10) {
       await stage(ana, "discussion");
+      if (n === 1) {
+        await ana.getByRole("button", { name: "Your Notes" }).click();
+        await ana.getByRole("button", { name: /^Your note on/ }).first().click();
+        // Every role has this one.
+        await ana.getByRole("option", { name: "Heartbreaker" }).click();
+        // The last player's list fits on the screen too.
+        await ana.getByRole("button", { name: /^Your note on/ }).last().click();
+        const list = (await ana.getByRole("listbox").boundingBox())!;
+        expect(list.x).toBeGreaterThanOrEqual(0);
+        expect(list.x + list.width).toBeLessThanOrEqual(PHONE.width);
+        expect(list.y).toBeGreaterThanOrEqual(0);
+        expect(list.y + list.height).toBeLessThanOrEqual(PHONE.height);
+        // Escape closes the list, then the panel.
+        await ana.keyboard.press("Escape");
+        await expect(ana.getByRole("listbox")).toHaveCount(0);
+        await expect(ana.getByRole("dialog", { name: "Your Notes" })).toBeVisible();
+        await ana.keyboard.press("Escape");
+        expect(await savedNotes(ana)).toContain("heartbreaker");
+      }
       await endDiscussion(ana);
     }
   }
@@ -227,11 +249,37 @@ test("a full 10-round game with bots, to the reveal and back to the lobby", asyn
   await ana.keyboard.press("Escape");
   await ana.getByRole("button", { name: "Play again" }).click();
   await expect(count(ana)).toContainText("6/12");
+  // A new game, with the same code: last game's notes are gone.
+  expect(await savedNotes(ana)).toBeNull();
   expect(sentSomething.length).toBeGreaterThan(5);
   checkNoSecrets(ana);
 });
 
 // --- Two people ------------------------------------------------------------------
+
+test("Your Notes on a small phone: the longest name is cut short, and nothing leaves the screen", async ({
+  browser,
+}) => {
+  const long = "MMMMMMMMMMMM";
+  const [ana] = (await startGame(browser, ["Ana", long], 6, SMALL_PHONE)) as [Page, Page];
+  await stage(ana, "send");
+  await ana.getByRole("button", { name: "Your Notes" }).click();
+  const row = ana.locator("[data-note]").filter({ hasText: long });
+  const pill = row.getByRole("button", { name: /^Your note on/ });
+  await pill.click();
+  await ana.getByRole("option", { name: "Heartbreaker" }).click();
+  await expect(pill).toContainText("Heartbreaker");
+
+  const panel = (await ana.getByRole("dialog", { name: "Your Notes" }).boundingBox())!;
+  expect(panel.x).toBeGreaterThanOrEqual(0);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(SMALL_PHONE.width);
+  const tag = (await pill.boundingBox())!;
+  expect(tag.x + tag.width).toBeLessThanOrEqual(panel.x + panel.width);
+  const name = row.getByText(long);
+  const words = (await name.boundingBox())!;
+  expect(words.x + words.width).toBeLessThanOrEqual(tag.x);
+  expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+});
 
 test("two players send, accept, reject, link and break up, and refresh at every phase", async ({
   browser,
@@ -279,12 +327,12 @@ test("two players send, accept, reject, link and break up, and refresh at every 
   await expect(fromAna).toContainText("Accepted");
   await expect(fromAna.getByRole("button")).toHaveCount(0);
 
-  // Cards you sent, then the board: a tap skips to it. "Cards you sent"
+  // Cards you sent, then the board: its button skips to it. "Cards you sent"
   // shows the list again. Ending the discussion early, and taking it back.
   await stage(ana, "discussion");
   const yours = (page: Page) => page.getByRole("list", { name: "Cards you sent" });
   await expect(yours(ana).getByRole("listitem", { name: /to Ben: accepted$/ })).toBeVisible();
-  await ana.getByRole("heading", { name: "Cards you sent" }).click();
+  await ana.getByRole("button", { name: "Skip to the board" }).click();
   await expect(ana.getByRole("button", { name: "End discussion" })).toBeVisible({
     timeout: 10_000,
   });
@@ -296,8 +344,23 @@ test("two players send, accept, reject, link and break up, and refresh at every 
   await expect(ana.getByText("5/6")).toBeVisible();
   await ana.getByRole("button", { name: "Ready! Tap to undo" }).click();
   await expect(ana.getByText("4/6")).toBeVisible();
+  // A note on Ben, kept through a refresh. He is the first of five.
+  const notes = ana.getByRole("dialog", { name: "Your Notes" });
+  const onBen = ana.getByRole("button", { name: /^Your note on Ben: / });
+  await ana.getByRole("button", { name: "Your Notes" }).click();
+  await expect(notes.getByRole("listitem")).toHaveCount(5);
+  await onBen.click();
+  await ana.getByRole("option", { name: "Heartbreaker" }).click();
   await ana.reload();
   await stage(ana, "discussion");
+  await ana.getByRole("button", { name: "Your Notes" }).click();
+  await expect(onBen).toHaveText("Heartbreaker");
+  // His name there opens his panel, with the same note.
+  await notes.getByRole("button", { name: /^Ben: open/ }).click();
+  await expect(ana.getByRole("heading", { name: "Your history with Ben" })).toBeVisible();
+  await expect(onBen).toHaveText("Heartbreaker");
+  await ana.keyboard.press("Escape");
+  await expect(ana.getByRole("dialog")).toHaveCount(0);
   const benRow = ana.locator(`[data-row="${benId}"]`);
   await expect(benRow).toContainText("+20");
   await Promise.all([endDiscussion(ana), endDiscussion(ben)]);
@@ -326,8 +389,12 @@ test("two players send, accept, reject, link and break up, and refresh at every 
   await benRow.click({ timeout: 10_000 });
   const detail = ana.getByRole("dialog");
   await expect(detail).toContainText("Only you can see this.");
-  await expect(detail).toContainText(", rejected");
-  await expect(detail).toContainText("Ben sent");
+  await expect(detail).toContainText("You sent 3 (2 accepted)");
+  // This round's cards come first.
+  const newest = detail.locator("[data-history] > li").first();
+  await expect(newest).toContainText("Round 3");
+  await expect(newest.locator("[data-entry=mine]")).toContainText("Rejected");
+  await expect(newest.locator("[data-entry=theirs]")).toContainText("They sent");
   // Both headings show, and the panel never runs off the screen.
   await expect(detail.getByRole("heading", { name: "Their meters" })).toBeInViewport();
   await expect(detail.getByRole("heading", { name: "Your history with Ben" })).toBeInViewport();

@@ -65,9 +65,10 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
     card on one line. No stamp or label ever lies over text or a photo, and no
     name or card line is cut off. Seven rows scroll if they must on a 360x640
     phone.
-  - A tap or click anywhere, or Enter, Space or Escape, skips to the board on
-    that phone only. Nobody else's timing changes. The header's menu and role
-    icon still work there without skipping.
+  - Only the "Skip to the board" button at the bottom skips to the board, on
+    that phone only. Nobody else's timing changes. The header's menu, role icon
+    and Your Notes work there without skipping. (A tap anywhere used to skip,
+    changed 2026-12-21: see the end of this file.)
   - With no cards sent, "You didn't send any cards" shows for 2 seconds, then
     the board.
   - A full-size "Cards you sent" button (only if you sent any) opens the same list
@@ -239,8 +240,8 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
   - Check layouts with 12 players and 7 cards at 360x640, 390x844, 768x1024,
     1024x768, 1366x650 and 1920x1080.
 - Player panel in the discussion: two clearly separate sections with headings,
-  "Their meters" ("Your meters" on your own row) and "Your history with" the
-  player's name. The history scrolls on its own, so all ten rounds can be read
+  "Their meters" and "Your history with" the player's name. Your note on them
+  is above both. Your own row opens only "Your meters", with everyone. The history scrolls on its own, so all ten rounds can be read
   on a small phone, the headings stay in view, and the panel never runs off the
   screen.
 - Avatars: color, backdrop, hair (10), eyes (7), mouth (7) and face details (9)
@@ -302,10 +303,15 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
 ## 2026-12-21, after the playtest of 2026-12-20 (13 players, then 11)
 
 - The role icon in the game header is blurred at all times, on every screen
-  size, so far that the roles look the same (measured in a browser test). A
-  soft disc, the same for every role, sits behind it. Tapping it still opens and
-  closes the role panel, which is unchanged and not blurred. Reason: neighbours
-  could see role logos.
+  size, so far that the roles look the same (measured in a browser test).
+  Tapping it still opens and closes the role panel, which is unchanged and not
+  blurred. Reason: neighbours could see role logos.
+  - The blur is tuned to "visible but not identifiable". The first version was
+    so strong that the badge looked empty. Blur alone cannot do both: at the
+    lightest blur that hides which role it is, there is no icon left to see. So
+    a soft heart, the same for every role, now lies over the blurred icon. The
+    badge reads as "my role badge, tap to see", and the browser test checks both
+    that it is plainly there and that the roles look the same.
 - A room holds 6 to 12 players (it was 15). The server refuses a 13th. The hand
   sizes and role mix for 13 to 15 are gone; those for 6 to 12 are unchanged.
   Reason: 13 players felt too chaotic.
@@ -315,3 +321,55 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
   starves the Heartbreaker.
 - The movie card's picture is a film camera with two reels on top and no tripod.
   Reason: popcorn read as food, and a film camera reads as going to the movies.
+- Players are in alphabetical order by name in every phase: the send grid, the
+  cards to answer (by sender) and the discussion board. Upper and lower case
+  make no difference, and numbers in names count by their value: Bot 2 comes
+  before Bot 10. You are not in the first two. On the board your own row
+  comes first, with its lighter band, and opens your meters with everyone; the
+  others follow alphabetically.
+- The history in the player panel is grouped by round, newest first, under a
+  one-line summary ("You sent 4 (3 accepted) · They sent 2 (2 accepted)"). Each
+  card is one row: "You sent" or "They sent", the card's small picture, its name
+  and the answer with a tick or cross. "I'm out." says "Link over", and a card
+  to or from someone who left says "Didn't count". Your own cards have a lighter
+  band and a paper edge, but the words say who sent what: no arrows. A round
+  with nothing sent keeps a quiet "You sent —".
+- "Your Notes": a private memory aid, with one tag at most per other player.
+  - A Committed player chooses from Partner?, Not my partner, Sidechick and
+    Heartbreaker; a Sidechick from Committed and Heartbreaker; a Heartbreaker
+    from Committed, Sidechick and Heartbreaker. Reason: a game has one Sidechick
+    at most, so the Sidechick knows nobody else is one.
+  - Each player has one pill with their tag, or a dash. Tapping it opens a small
+    list of the tags with Clear at the end; a tap outside closes it with no
+    change. Each tag has its own soft color. Reason: four chips for every player
+    were too much to look at.
+  - The rows, names, pills and lists are bigger than at first (about 10 to 15%
+    on phones), and clearly bigger again on tablets and larger screens. There
+    the panel is wider too, up to 672 px. A long name is cut short with "…".
+  - The button is under the role badge in every round phase and is the same for
+    every role. On a phone it is only its picture. The panel lists everyone else,
+    alphabetical. In the discussion, a player's name there opens their panel,
+    which has the same pill at the top.
+  - Panel-only in v1: tags never show on the send grid, the cards to answer, the
+    meters or the results.
+  - Client-only: the server is never told. Notes are kept in sessionStorage, so
+    a refresh or reconnect keeps them, and closing the tab may lose them.
+  - Cleared for each new game (when the lobby opens, Play again included) and on
+    leaving the room.
+  - No tracking of pairs of players in v1.
+- The Committed clue shows both favorites, the player's own and their partner's,
+  as cards: the same ones as in the hand, each with its label under it ("You like
+  Food", "Your partner likes Movies"). The clue itself is unchanged. Reason:
+  players can match them at a glance against the cards they get, and their own
+  favorite guides what they accept.
+  - On the role reveal each card hangs at the bottom edge of its print, clear of
+    the name. In the role panel they are side by side, the player's own first.
+  - They are secondary to the prints: 38% of a print's width on tablets and
+    larger screens, and at least 68 px so a phone still shows the picture
+    clearly. In the role panel they are 68 px on phones and 72 px above that.
+  - On the reveal they are part of the central illustration, the one thing
+    besides the words that may differ by role. The prints stay where every other
+    role's do, except on a short screen, where they move up to make room.
+- "Cards you sent", after the accept phase, is skipped only by its "Skip to the
+  board" button, or ends with its timer. A tap anywhere or a key no longer skips.
+  Reason: a tap that closed the role panel also skipped the results.

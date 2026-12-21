@@ -1,10 +1,18 @@
-import type { PlayerView, RoomView, SentCard } from "@sidechick/shared";
+import {
+  GAME_CONFIG,
+  type Activity,
+  type PlayerView,
+  type Role,
+  type RoomView,
+  type SentCard,
+} from "@sidechick/shared";
 import { describe, expect, test } from "vitest";
 import { AVATAR, sampleGame, sampleView } from "../state/testing";
 import { boardEntries, signed } from "./board";
-import { historyWith, mineLine, theirsLine } from "./history";
-import { activePlayers, metersOf } from "./players";
+import { historySummary, historyWith } from "./history";
+import { activePlayers, byName, metersOf } from "./players";
 import { canSendAnything, handCards, sendTargets } from "./sending";
+import { NOTE_OPTIONS, NOTE_TAGS, notedPlayers, withTag } from "./yourNotes";
 
 // Six players: p1 is this phone. Names Ana, Ben, Cy, Di, Ed, Flo.
 function roomWith(change: (game: PlayerView) => void, over: Partial<RoomView> = {}) {
@@ -130,29 +138,35 @@ describe("the board", () => {
   const view = roomWith((g) => {
     g.phase = "discussion";
     g.board = [
+      { playerId: "p1", changes: [{ playerId: "p2", change: -20, meter: 50 }] },
       {
-        playerId: "p1",
+        playerId: "p2",
         changes: [
-          { playerId: "p2", change: -20, meter: 50 },
+          { playerId: "p1", change: -20, meter: 50 },
           { playerId: "p3", change: 30, meter: 30 },
           { playerId: "p4", change: 10, meter: 100 },
           { playerId: "p5", change: 10, meter: 20 },
           { playerId: "p6", change: -10, meter: 0 },
         ],
       },
-      { playerId: "p2", changes: [{ playerId: "p1", change: -20, meter: 50 }] },
       { playerId: "p3", changes: [] },
     ];
   });
 
   test("up to three changes per row, in the server's order, and the rest counted", () => {
-    const [mine] = boardEntries(view);
-    expect(mine?.lines.map((l) => [l.other.name, l.change, l.from, l.to])).toEqual([
-      ["Ben", -20, 70, 50],
+    const [, ben] = boardEntries(view);
+    expect(ben?.lines.map((l) => [l.other.name, l.change, l.from, l.to])).toEqual([
+      ["Ana", -20, 70, 50],
       ["Cy", 30, 0, 30],
       ["Di", 10, 90, 100],
     ]);
-    expect(mine?.more).toBe(2);
+    expect(ben?.more).toBe(2);
+  });
+
+  test("your own row comes first, whatever your name", () => {
+    expect(boardEntries(view).map((row) => row.person.id)).toEqual(["p1", "p2", "p3"]);
+    const asCy = { ...view, playerId: "p3" };
+    expect(boardEntries(asCy).map((row) => row.person.id)).toEqual(["p3", "p1", "p2"]);
   });
 
   test("rows with no change, and no rows before the round is resolved", () => {
@@ -190,7 +204,74 @@ describe("the board", () => {
   });
 });
 
-describe("history wording", () => {
+describe("alphabetical order", () => {
+  const sorted = (...names: string[]) =>
+    names
+      .map((name) => ({ name }))
+      .sort(byName)
+      .map((p) => p.name);
+
+  test("upper and lower case mix", () => {
+    expect(sorted("bob", "Cara", "alice", "Dan")).toEqual(["alice", "bob", "Cara", "Dan"]);
+    // Plain code order would put every capital first.
+    expect(sorted("Zed", "amy")).toEqual(["amy", "Zed"]);
+  });
+
+  test("names that differ only by case or accent always come in the same order", () => {
+    expect(sorted("SAM", "sam", "Sam")).toEqual(sorted("sam", "Sam", "SAM"));
+    expect(sorted("Jose", "José", "Jon")).toEqual(sorted("José", "Jon", "Jose"));
+    // Case only settles a tie: it never beats the next letter.
+    expect(sorted("sama", "SAM", "sam").at(-1)).toBe("sama");
+  });
+
+  test("numbers count by their value", () => {
+    const bots = ["Bot 10", "Bot 2", "Bot 11", "Bot 1", "Bot 9"];
+    expect(sorted(...bots)).toEqual(["Bot 1", "Bot 2", "Bot 9", "Bot 10", "Bot 11"]);
+    expect(sorted("Riya10", "Riya2")).toEqual(["Riya2", "Riya10"]);
+  });
+
+  test("numbered names in mixed case, and among names without numbers", () => {
+    expect(sorted("BOT 10", "bot 9", "Bot 2", "bOT 1")).toEqual(["bOT 1", "Bot 2", "bot 9", "BOT 10"]);
+    expect(sorted("riya10", "Zed", "Bot 2", "Riya", "ana", "Bot 11", "Riya2", "bot")).toEqual([
+      "ana",
+      "bot",
+      "Bot 2",
+      "Bot 11",
+      "Riya",
+      "Riya2",
+      "riya10",
+      "Zed",
+    ]);
+    // The same number written two ways still has one order.
+    expect(sorted("Bot 01", "Bot 1")).toEqual(sorted("Bot 1", "Bot 01"));
+  });
+
+  test("every list with numbered names, on the board after your own row", () => {
+    const view = roomWith((g) => {
+      const names = ["Bot 9", "Bot 10", "Bot 2", "bot 11", "Riya10", "Riya2"];
+      g.players.forEach((p, i) => (p.name = names[i]!));
+      g.board = g.players.map((p) => ({ playerId: p.id, changes: [] }));
+    });
+    const others = ["Bot 2", "Bot 10", "bot 11", "Riya2", "Riya10"];
+    expect(sendTargets(view, null, null).map((t) => t.name)).toEqual(others);
+    expect(notedPlayers(view).map((p) => p.name)).toEqual(others);
+    expect(boardEntries(view).map((row) => row.person.name)).toEqual(["Bot 9", ...others]);
+  });
+
+  test("you are C; B, F and A come out A, B, F, on the send grid, the board (after your own row) and Your Notes", () => {
+    const view = roomWith((g) => {
+      const names = ["Cy", "ben", "Flo", "Ana", "Ed", "di"];
+      g.players.forEach((p, i) => (p.name = names[i]!));
+      g.board = g.players.map((p) => ({ playerId: p.id, changes: [] }));
+    });
+    const others = ["Ana", "ben", "di", "Ed", "Flo"];
+    expect(sendTargets(view, null, null).map((t) => t.name)).toEqual(others);
+    expect(boardEntries(view).map((row) => row.person.name)).toEqual(["Cy", ...others]);
+    expect(notedPlayers(view).map((p) => p.name)).toEqual(others);
+  });
+});
+
+describe("history with one player", () => {
   const card = (over: Partial<SentCard>): SentCard => ({
     round: 1,
     from: "p1",
@@ -199,46 +280,116 @@ describe("history wording", () => {
     outcome: "accepted",
     ...over,
   });
+  const theirs = { from: "p2", to: "p1" };
+  const history = (round: number, ...cards: SentCard[]) => {
+    const game = sampleGame("committed", round);
+    game.history = cards;
+    return game;
+  };
+  const line = (sent: SentCard) => {
+    const [round] = historyWith(history(1, sent), "p2");
+    const { who, sent: found } = round!.entries.find((e) => e.sent)!;
+    return [who, found!.name, found!.result.text, found!.result.mark, found!.result.ink];
+  };
 
-  test("you to them", () => {
-    expect(mineLine(card({}))).toBe("You sent Movies, accepted");
-    expect(mineLine(card({ outcome: "rejected" }))).toBe("You sent Movies, rejected");
-    expect(mineLine(card({ card: { kind: "proposal" } }))).toBe('You sent "You and me?", accepted');
-    expect(mineLine(card({ card: { kind: "breakup" }, outcome: "applied" }))).toBe("You're out");
-    expect(mineLine(undefined)).toBe("You sent —");
+  test.each(Object.entries(GAME_CONFIG.activities))("%s goes by its name", (activity, { name }) => {
+    const sent = card({ card: { kind: "activity", activity: activity as Activity } });
+    expect(line(sent)).toEqual(["You sent", name, "Accepted", "tick", "frost"]);
+    expect(line({ ...sent, ...theirs, outcome: "rejected" })).toEqual([
+      "They sent",
+      name,
+      "Rejected",
+      "cross",
+      "lipstick",
+    ]);
   });
 
-  test("them to you", () => {
-    const theirs = card({ from: "p2", to: "p1", card: { kind: "activity", activity: "food" } });
-    expect(theirsLine("Ben", theirs)).toBe("Ben sent Food, you accepted");
-    expect(theirsLine("Ben", { ...theirs, outcome: "rejected" })).toBe("Ben sent Food, you rejected");
-    expect(theirsLine("Ben", { ...theirs, card: { kind: "breakup" }, outcome: "applied" })).toBe(
-      "They're out",
-    );
-    expect(theirsLine("Ben", undefined)).toBe("Ben sent —");
+  test("special cards go by their line", () => {
+    expect(line(card({ card: { kind: "proposal" }, outcome: "rejected" }))).toEqual([
+      "You sent",
+      '"You and me?"',
+      "Rejected",
+      "cross",
+      "lipstick",
+    ]);
+    expect(line(card({ ...theirs, card: { kind: "breakup" }, outcome: "applied" }))).toEqual([
+      "They sent",
+      '"I\'m out."',
+      "Link over",
+      null,
+      "paper",
+    ]);
+  });
+
+  test("a card that didn't count, and one with no answer yet", () => {
+    expect(line(card({ outcome: "void" }))).toEqual(["You sent", "Movies", "Didn't count", null, "mist"]);
+    expect(line(card({ outcome: "pending" }))).toEqual(["You sent", "Movies", "Waiting", null, "mist"]);
   });
 
   test("never an amount", () => {
-    const lines = [
-      mineLine(card({})),
-      mineLine(card({ card: { kind: "breakup" } })),
-      theirsLine("Ben", card({ card: { kind: "proposal" }, outcome: "rejected" })),
-    ];
-    for (const line of lines) expect(line).not.toMatch(/\d/);
+    const outcomes: SentCard["outcome"][] = ["accepted", "rejected", "applied", "void", "pending"];
+    for (const outcome of outcomes)
+      expect(line(card({ outcome })).join(" ")).not.toMatch(/\d/);
   });
 
-  test("two lines per round, newest first, for every round so far", () => {
-    const game = sampleGame("committed", 3);
-    game.history = [
+  test("grouped by round, newest first, yours before theirs, for every round so far", () => {
+    const game = history(
+      3,
       card({ round: 1 }),
-      card({ round: 3, from: "p2", to: "p1", outcome: "rejected" }),
+      card({ round: 3, ...theirs, outcome: "rejected" }),
+      card({ round: 3, card: { kind: "activity", activity: "food" } }),
       // Someone else's card in your history never shows here.
       card({ round: 2, to: "p3" }),
-    ];
-    expect(historyWith(game, "p2", "Ben")).toEqual([
-      { round: 3, mine: "You sent —", theirs: "Ben sent Movies, you rejected" },
-      { round: 2, mine: "You sent —", theirs: "Ben sent —" },
-      { round: 1, mine: "You sent Movies, accepted", theirs: "Ben sent —" },
+    );
+    expect(
+      historyWith(game, "p2").map((r) => [
+        r.round,
+        ...r.entries.map((e) => `${e.who} ${e.sent ? `${e.sent.name}, ${e.sent.result.text}` : "—"}`),
+      ]),
+    ).toEqual([
+      [3, "You sent Food, Accepted", "They sent Movies, Rejected"],
+      [2, "You sent —", "They sent —"],
+      [1, "You sent Movies, Accepted", "They sent —"],
     ]);
+  });
+
+  test("the summary counts what was sent and accepted, both ways", () => {
+    const game = history(
+      6,
+      card({ round: 1 }),
+      card({ round: 2 }),
+      card({ round: 3, outcome: "rejected" }),
+      card({ round: 4, card: { kind: "proposal" } }),
+      card({ round: 5, card: { kind: "breakup" }, outcome: "applied" }),
+      card({ round: 1, ...theirs }),
+      card({ round: 2, ...theirs, outcome: "void" }),
+      card({ round: 2, to: "p3" }),
+    );
+    expect(historySummary(game, "p2")).toEqual(["You sent 5 (3 accepted)", "They sent 2 (1 accepted)"]);
+    expect(historySummary(game, "p4")).toEqual(["You sent 0", "They sent 0"]);
+  });
+});
+
+describe("Your Notes", () => {
+  const words = (role: Role) => NOTE_OPTIONS[role].map((tag) => NOTE_TAGS[tag]);
+
+  test("the tags for each role", () => {
+    expect(words("committed")).toEqual(["Partner?", "Not my partner", "Sidechick", "Heartbreaker"]);
+    // One Sidechick at most, so nobody else can be one.
+    expect(words("sidechick")).toEqual(["Committed", "Heartbreaker"]);
+    expect(words("heartbreaker")).toEqual(["Committed", "Sidechick", "Heartbreaker"]);
+  });
+
+  test("one tag per player: set, replaced, cleared", () => {
+    const empty = { game: "ABCD:p1", tags: {} };
+    const one = withTag(empty, "p2", "partner");
+    expect(one.tags).toEqual({ p2: "partner" });
+    const both = withTag(withTag(one, "p2", "sidechick"), "p3", "partner");
+    expect(both.tags).toEqual({ p2: "sidechick", p3: "partner" });
+    // Choosing the tag it already has changes nothing.
+    expect(withTag(both, "p2", "sidechick").tags).toEqual(both.tags);
+    expect(withTag(both, "p2", null).tags).toEqual({ p3: "partner" });
+    expect(withTag(empty, "p2", null).tags).toEqual({});
+    expect(empty.tags).toEqual({});
   });
 });

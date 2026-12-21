@@ -1,6 +1,6 @@
 import type { Avatar, Role } from "@sidechick/shared";
 import type { ReactNode, Ref } from "react";
-import { RoleIcon } from "./icons";
+import { HeartIcon, RoleIcon } from "./icons";
 import { Photo } from "./Photo";
 import { Pin } from "./Thread";
 import { Timer } from "./Timer";
@@ -28,11 +28,14 @@ interface GameHeaderProps {
   pinRef?: Ref<SVGSVGElement>;
   /** The game menu's button, beside the role icon. The same for everyone. */
   menu?: ReactNode;
+  /** The button for Your Notes, at the end of the prompt's row. The same for everyone. */
+  notes?: ReactNode;
 }
 
 /**
  * The same for every player except for the role icon, which is always blurred
- * past recognising: the panel it opens says what it is.
+ * past recognising, under a soft heart that is the same for every role. The badge
+ * is plainly there to tap; the panel it opens says what it is.
  */
 export function GameHeader({
   round,
@@ -48,6 +51,7 @@ export function GameHeader({
   you,
   pinRef,
   menu,
+  notes,
 }: GameHeaderProps) {
   return (
     // Sized by the space the header has, not by the window: see useSize.
@@ -74,20 +78,25 @@ export function GameHeader({
             onClick={onRole}
             className="grid size-13 place-items-center overflow-clip @4xl:size-16 rounded-full border-2 border-velvet-light bg-velvet hover:bg-velvet-light active:translate-y-0.5"
           >
-            {/* The disc is the same for every role. Without it the drawing that
-                covers most would still show as the brightest blur. */}
-            <span
-              data-role-blur
-              aria-hidden
-              className="rounded-full bg-paper opacity-70 blur-[10px] @4xl:blur-[12px]"
-            >
-              <RoleIcon role={role} className="w-8 @4xl:w-10" />
+            {/* Blur alone cannot do both jobs: while there is still an icon to
+                see, its outline still tells the roles apart. So the blur goes
+                all the way, and the heart gives the badge its shape. */}
+            <span aria-hidden className="relative">
+              <span data-role-blur className="block opacity-40 blur-[6px] @4xl:blur-[8px]">
+                <RoleIcon role={role} className="w-8 @4xl:w-10" />
+              </span>
+              <span
+                data-role-cover
+                className="absolute inset-0 opacity-85 blur-[1.5px] @4xl:blur-[2px]"
+              >
+                <HeartIcon className="w-full" />
+              </span>
             </span>
           </button>
         </div>
         {/* A fixed height, so the screen below does not move when the prompt
             changes, and a fixed width, so your photo does not either. */}
-        <div className="col-span-3 flex h-10 items-center justify-center gap-2.5 @4xl:h-12">
+        <div className="relative col-span-3 flex h-10 items-center justify-center gap-2.5 @4xl:h-12">
           {you && (
             <span aria-hidden className="relative w-[30px] shrink-0 @4xl:w-9">
               <Photo name="" avatar={you.avatar} tilt={-4} />
@@ -106,6 +115,7 @@ export function GameHeader({
           >
             {prompt}
           </p>
+          {notes && <div className="absolute inset-y-0 right-0 flex items-end">{notes}</div>}
         </div>
       </header>
     </div>

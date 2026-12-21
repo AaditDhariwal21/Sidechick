@@ -3,9 +3,17 @@
 
 import type { Avatar, PlayerId, PlayerView, RoomView } from "@sidechick/shared";
 
-/** Alphabetical, with the same fixed locale as the server. */
+const NATURAL: Intl.CollatorOptions = { numeric: true, sensitivity: "base" };
+
+/**
+ * Alphabetical by name, as a person would do it: whatever the case, and with
+ * numbers by their value, so "Bot 2" comes before "Bot 10". The one order for
+ * every list of players: the send grid, the accept list, the board and Your
+ * Notes. Names that differ only by case or accents, or by "1" and "01", still
+ * always come in the same order.
+ */
 export const byName = (a: { name: string }, b: { name: string }) =>
-  a.name.localeCompare(b.name, "en");
+  a.name.localeCompare(b.name, undefined, NATURAL) || a.name.localeCompare(b.name);
 
 export interface Person {
   id: PlayerId;

@@ -17,8 +17,11 @@ export function Dialog({
   title: ReactNode;
   onClose(): void;
   children: ReactNode;
-  /** Room for lists, such as a player's meters and history. */
-  wide?: boolean;
+  /**
+   * Room for lists, such as a player's meters and history. "extra": for bigger
+   * rows on tablets and larger screens.
+   */
+  wide?: boolean | "extra";
   /** Read out instead of the title, when the title is not plain words. */
   label?: string;
   /**
@@ -54,7 +57,7 @@ export function Dialog({
         aria-label={label}
         aria-labelledby={label ? undefined : titleId}
         onClick={(event) => event.stopPropagation()}
-        className={`lay relative flex max-h-full w-full flex-col ${wide ? "max-w-xl" : "max-w-sm"}`}
+        className={`lay relative flex max-h-full w-full min-w-0 flex-col ${wide === "extra" ? "max-w-2xl" : wide ? "max-w-xl" : "max-w-sm"}`}
       >
         <div className="flex min-h-0 flex-col bg-velvet [clip-path:polygon(0_0,calc(100%-28px)_0,100%_28px,100%_100%,0_100%)]">
           <div className="shrink-0 px-5 pt-5 pr-24">

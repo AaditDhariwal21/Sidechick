@@ -2,7 +2,7 @@
 // round's meter changes in the order the server gives them.
 
 import type { PlayerId, RoomView } from "@sidechick/shared";
-import { people, type Person } from "./players";
+import { byName, people, type Person } from "./players";
 
 /** At most this many changes show on a row. The rest are counted. */
 export const SHOWN_CHANGES = 3;
@@ -23,12 +23,12 @@ export interface BoardEntry {
   more: number;
 }
 
-/** Rows in the server's order, which is alphabetical. Empty before the round is resolved. */
+/** You first, then everyone else, alphabetical. Empty before the round is resolved. */
 export function boardEntries(view: RoomView): BoardEntry[] {
   const rows = view.game?.board;
   if (!rows) return [];
   const all = people(view);
-  return rows.flatMap((row) => {
+  const entries = rows.flatMap((row) => {
     const person = all.get(row.playerId);
     if (!person) return [];
     const lines = row.changes.flatMap((c) => {
@@ -45,6 +45,8 @@ export function boardEntries(view: RoomView): BoardEntry[] {
       },
     ];
   });
+  const others = (entry: BoardEntry) => Number(!isMine(view, entry.person.id));
+  return entries.sort((x, y) => others(x) - others(y) || byName(x.person, y.person));
 }
 
 /** Always with its sign: "+10", "−20". A true minus, so it reads as one. */

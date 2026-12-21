@@ -52,7 +52,7 @@ export function fakeStorage(start: Record<string, string> = {}) {
 }
 
 export const fakeMemory = (start?: Record<string, string>) =>
-  createMemory(fakeStorage(start));
+  createMemory(fakeStorage(start), "", fakeStorage());
 
 export const AVATAR = { color: 1, backdrop: 1, hair: 2, eyes: 3, mouth: 4, details: 0 };
 

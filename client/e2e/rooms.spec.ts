@@ -103,6 +103,8 @@ async function startGame(browser: Browser, names: string[]) {
   const code = await createRoom(host!, names[0]!);
   for (const [i, page] of others.entries())
     await joinRoom(page, code, names[i + 1]!);
+  // Everyone is there before the bots are counted in.
+  await expect(count(host!)).toContainText(`${names.length}/12`);
   await addBots(host!, 6 - names.length);
   await host!.getByRole("button", { name: "Start", exact: true }).click();
   return { pages, code };
@@ -222,6 +224,7 @@ test("the countdown stops when someone joins or leaves, and says so", async ({
   const code = await createRoom(ana, "Ana");
   const ben = await phone(browser);
   await joinRoom(ben, code, "Ben");
+  await expect(count(ana)).toContainText("2/12");
   await addBots(ana, 4);
 
   const start = ana.getByRole("button", { name: "Start", exact: true });
