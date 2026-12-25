@@ -334,6 +334,11 @@ This file overrides docs/GameDesignBrief.md wherever they differ.
   to or from someone who left says "Didn't count". Your own cards have a lighter
   band and a paper edge, but the words say who sent what: no arrows. A round
   with nothing sent keeps a quiet "You sent —".
+  - (2026-12-25) Every round has the same shape: your card, then theirs. On a
+    phone each is a row of its own. Where the panel is wider (tablets and up),
+    each round is one line, yours on the left and theirs on the right, lined up
+    round after round. Before, on a wide panel two empty sides ran together on
+    one line, while the other rounds stacked.
 - "Your Notes": a private memory aid, with one tag at most per other player.
   - A Committed player chooses from Partner?, Not my partner, Sidechick and
     Heartbreaker; a Sidechick from Committed and Heartbreaker; a Heartbreaker

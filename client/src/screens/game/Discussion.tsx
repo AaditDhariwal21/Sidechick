@@ -379,7 +379,9 @@ function PlayerDetail({
             {historyWith(game, person.id).map(({ round, entries }) => (
               <li key={round}>
                 <h4 className="text-caption font-bold text-mist">Round {round}</h4>
-                <ul className="mt-1 flex flex-wrap gap-1">
+                {/* Every round has the same shape: yours, then theirs. With
+                    room, the two sit side by side in two lined-up columns. */}
+                <ul className="mt-1 grid gap-1 sm:grid-cols-2">
                   {entries.map((entry) => (
                     <HistoryRow key={entry.who} entry={entry} />
                   ))}
@@ -409,7 +411,10 @@ function HistoryRow({ entry: { mine, who, sent } }: { entry: HistoryEntry }) {
   const side = mine ? "mine" : "theirs";
   if (!sent)
     return (
-      <li data-entry={side} className="pr-2 pl-3 text-caption text-mist">
+      <li
+        data-entry={side}
+        className="flex items-center border-l-4 border-transparent py-1 pr-2 pl-2 text-caption leading-tight text-mist"
+      >
         {who} —
       </li>
     );
@@ -418,7 +423,7 @@ function HistoryRow({ entry: { mine, who, sent } }: { entry: HistoryEntry }) {
   return (
     <li
       data-entry={side}
-      className={`flex w-full flex-wrap items-center gap-x-1.5 rounded-[3px] border-l-4 py-1 pr-2 pl-2 text-[14px] leading-tight ${
+      className={`flex min-w-0 flex-wrap items-center gap-x-1.5 rounded-[3px] border-l-4 py-1 pr-2 pl-2 text-[14px] leading-tight ${
         mine ? "border-paper bg-paper/15" : "border-velvet-light bg-night/50"
       }`}
     >
